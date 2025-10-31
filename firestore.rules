@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow read access to published/active documents only
+    // Require App Check for all operations
+    match /{document=**} {
+      allow read: if request.app != null && (
+        // Allow access to settings collection (no filtering needed)
+        resource.data.keys().hasAny(['publish', 'is_publish', 'isActive']) == false ||
+        // Allow access to documents with publish == true
+        resource.data.publish == true ||
+        // Allow access to documents with is_publish == true  
+        resource.data.is_publish == true ||
+        // Allow access to documents with isActive == true
+        resource.data.isActive == true
+      );
+      
+      // Allow write operations only with App Check and authentication
+      allow write: if request.auth != null && request.app != null;
+    }
+    
+    // Special rules for user-specific data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.app != null && 
+        (request.auth.uid == userId || resource.data.role == 'admin');
+    }
+    
+    // Special rules for orders
+    match /restaurant_orders/{orderId} {
+      allow read, write: if request.auth != null && request.app != null;
+    }
+    
+    // Special rules for user favorites
+    match /favorite_restaurant/{favoriteId} {
+      allow read, write: if request.auth != null && request.app != null;
+    }
+    
+    // Special rules for user addresses
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.app != null && 
+        request.auth.uid == userId;
+    }
+    
+    // Special rules for reviews
+    match /foods_review/{reviewId} {
+      allow read: if request.app != null;
+      allow write: if request.auth != null && request.app != null;
+    }
+    
+    // Special rules for coupons (only enabled ones)
+    match /coupons/{couponId} {
+      allow read: if request.app != null && resource.data.isEnabled == true;
+      allow write: if request.auth != null && request.app != null;
+    }
+    
+    // Special rules for tax settings
+    match /tax/{taxId} {
+      allow read: if request.app != null && resource.data.enable == true;
+      allow write: if request.auth != null && request.app != null;
+    }
+  }
+}
+
+
