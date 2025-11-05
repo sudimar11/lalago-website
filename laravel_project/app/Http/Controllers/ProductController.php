@@ -5,7 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\VendorUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Session;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Redirect;
 
 class ProductController extends Controller
 {
@@ -17,7 +18,7 @@ class ProductController extends Controller
     public function __construct()
     {
         if (!isset($_COOKIE['address_name'])) {
-            \Redirect::to('set-location')->send();
+            Redirect::to('set-location')->send();
         }
     }
 
@@ -25,7 +26,7 @@ class ProductController extends Controller
     /**
      * Write code on Method
      *
-     * @return response()
+     * @return \Illuminate\Contracts\View\View
      */
     public function productDetail($id)
     {
@@ -213,7 +214,7 @@ class ProductController extends Controller
                 $discount_amount = $cart['coupon']['discount'];
                 $discount_amount = ($total_item_price * $discount_amount) / 100;
                 if ($discount_amount > $total_item_price) {
-                    $discount_amount = $total;
+                    $discount_amount = $total_item_price;
                 }
             }
         }
@@ -629,7 +630,7 @@ class ProductController extends Controller
                         $discount_amount = $cart['coupon']['discount'];
                         $discount_amount = ($total_item_price * $discount_amount) / 100;
                         if ($discount_amount > $total_item_price) {
-                            $discount_amount = $total;
+                            $discount_amount = $total_item_price;
                         }
                     }
                 }
@@ -694,7 +695,7 @@ class ProductController extends Controller
     /**
      * Write code on Method
      *
-     * @return response()
+     * @return \Illuminate\Http\JsonResponse
      */
     public
         function update(
@@ -706,90 +707,95 @@ class ProductController extends Controller
             $tax = 0;
             $tax_label = '';
             $total_item_price = 0;
-            foreach ($cart['item'][$restaurant_id] as $key_cart => $value_cart) {
+            $id = array_key_first($cart['item']);
+            $restaurant_id = $id;
+            if ($restaurant_id) {
+                foreach ($cart['item'][$restaurant_id] as $key_cart => $value_cart) {
 
-                $total_one_item_price = $value_cart['item_price'] * $value_cart['quantity'];
-                if (@$value_cart['extra_price']) {
-                    $total_one_item_price = $total_one_item_price + ($value_cart['extra_price'] * $value_cart['quantity']);
-                }
-                $total_item_price = $total_item_price + $total_one_item_price;
-            }
-
-            $discount_amount = 0;
-            /*Disctount*/
-            if (@$cart['coupon'] && $cart['coupon']['discountType']) {
-                $discountType = $cart['coupon']['discountType'];
-                $coupon_code = $cart['coupon']['coupon_code'];
-                $coupon_id = @$cart['coupon']['coupon_id'];
-                $discount = $cart['coupon']['discount'];
-                if ($discountType == "Fix Price") {
-                    $discount_amount = $cart['coupon']['discount'];
-                    if ($discount_amount > $total_item_price) {
-                        $discount_amount = $total_item_price;
+                    $total_one_item_price = $value_cart['item_price'] * $value_cart['quantity'];
+                    if (@$value_cart['extra_price']) {
+                        $total_one_item_price = $total_one_item_price + ($value_cart['extra_price'] * $value_cart['quantity']);
                     }
-                } else {
-                    $discount_amount = $cart['coupon']['discount'];
-                    $discount_amount = ($total_item_price * $discount_amount) / 100;
-                    if ($discount_amount > $total_item_price) {
-                        $discount_amount = $total;
-                    }
+                    $total_item_price = $total_item_price + $total_one_item_price;
                 }
-            }
 
-            /*Special Offer Disctount*/
-
-            $specialOfferDiscount = 0;
-            if (@$cart['specialOfferType'] && $cart['specialOfferType']) {
-                $specialOfferType = $cart['specialOfferType'];
-                $specialOfferDiscountVal = $cart['specialOfferDiscountVal'];
-
-                if ($specialOfferType == "amount") {
-                    $specialOfferDiscount = $cart['specialOfferDiscount'];
-
-                } else {
-                    $specialOfferDiscount = ($total_item_price * $specialOfferDiscountVal) / 100;
-
-                }
-            }
-
-
-            $total_item_price = $total_item_price - $discount_amount - $specialOfferDiscount;
-
-            $totalTaxAmount = 0;
-            if (is_array($cart['taxValue'])) {
-
-                foreach ($cart['taxValue'] as $val) {
-                    if ($val['type'] == 'percentage') {
-                        $tax = ($val['tax'] * $total_item_price) / 100;
+                $discount_amount = 0;
+                /*Disctount*/
+                if (@$cart['coupon'] && $cart['coupon']['discountType']) {
+                    $discountType = $cart['coupon']['discountType'];
+                    $coupon_code = $cart['coupon']['coupon_code'];
+                    $coupon_id = @$cart['coupon']['coupon_id'];
+                    $discount = $cart['coupon']['discount'];
+                    if ($discountType == "Fix Price") {
+                        $discount_amount = $cart['coupon']['discount'];
+                        if ($discount_amount > $total_item_price) {
+                            $discount_amount = $total_item_price;
+                        }
                     } else {
-                        $tax = $val['tax'];
+                        $discount_amount = $cart['coupon']['discount'];
+                        $discount_amount = ($total_item_price * $discount_amount) / 100;
+                        if ($discount_amount > $total_item_price) {
+                            $discount_amount = $total_item_price;
+                        }
                     }
-                    $totalTaxAmount += floatval($tax);
                 }
-                $tax = $totalTaxAmount;
-                $tax_label = '';
-                /*if ($cart['taxValue']['type'] == 'percent') {
-                    $tax = ($cart['taxValue']['tax'] * $total_item_price) / 100;
-                } else {
-                    $tax = $cart['taxValue']['tax'];
-                }
-                $tax_label = $cart['taxValue']['label'];*/
-            }
-            $cart['tax_label'] = $tax_label;
-            $cart['tax'] = $tax;
 
-            Session::put('cart', $cart);
-            Session::save();
-            $res = array('status' => true, 'html' => view('restaurant.cart_item', ['cart' => $cart])->render());
-            echo json_encode($res);
-            exit;
+                /*Special Offer Disctount*/
+
+                $specialOfferDiscount = 0;
+                if (@$cart['specialOfferType'] && $cart['specialOfferType']) {
+                    $specialOfferType = $cart['specialOfferType'];
+                    $specialOfferDiscountVal = $cart['specialOfferDiscountVal'];
+
+                    if ($specialOfferType == "amount") {
+                        $specialOfferDiscount = $cart['specialOfferDiscount'];
+
+                    } else {
+                        $specialOfferDiscount = ($total_item_price * $specialOfferDiscountVal) / 100;
+
+                    }
+                }
+
+
+                $total_item_price = $total_item_price - $discount_amount - $specialOfferDiscount;
+
+                $totalTaxAmount = 0;
+                if (is_array($cart['taxValue'])) {
+
+                    foreach ($cart['taxValue'] as $val) {
+                        if ($val['type'] == 'percentage') {
+                            $tax = ($val['tax'] * $total_item_price) / 100;
+                        } else {
+                            $tax = $val['tax'];
+                        }
+                        $totalTaxAmount += floatval($tax);
+                    }
+                    $tax = $totalTaxAmount;
+                    $tax_label = '';
+                    /*if ($cart['taxValue']['type'] == 'percent') {
+                        $tax = ($cart['taxValue']['tax'] * $total_item_price) / 100;
+                    } else {
+                        $tax = $cart['taxValue']['tax'];
+                    }
+                    $tax_label = $cart['taxValue']['label'];*/
+                }
+                $cart['tax_label'] = $tax_label;
+                $cart['tax'] = $tax;
+
+                Session::put('cart', $cart);
+                Session::save();
+                $res = array('status' => true, 'html' => view('restaurant.cart_item', ['cart' => $cart])->render());
+                echo json_encode($res);
+                exit;
+            }
         }
+        return response()->json(['status' => false, 'message' => 'Invalid request']);
     }
 
     /**
      * Write code on Method
      *
-     * @return response()
+     * @return \Illuminate\Http\JsonResponse
      */
     public
         function applyCoupon(
@@ -833,7 +839,7 @@ class ProductController extends Controller
                         $discount_amount = $cart['coupon']['discount'];
                         $discount_amount = ($total_item_price * $discount_amount) / 100;
                         if ($discount_amount > $total_item_price) {
-                            $discount_amount = $total;
+                            $discount_amount = $total_item_price;
                         }
                     }
                 }
@@ -888,6 +894,7 @@ class ProductController extends Controller
             echo json_encode($res);
             exit;
         }
+        return response()->json(['status' => false, 'message' => 'Invalid coupon code']);
     }
 
     /**
@@ -1017,7 +1024,7 @@ class ProductController extends Controller
                             $discount_amount = $cart['coupon']['discount'];
                             $discount_amount = ($total_item_price * $discount_amount) / 100;
                             if ($discount_amount > $total_item_price) {
-                                $discount_amount = $total;
+                                $discount_amount = $total_item_price;
                             }
 
                         }
