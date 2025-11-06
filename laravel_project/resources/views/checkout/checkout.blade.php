@@ -1505,9 +1505,9 @@
             var product = {
                 id: itemId,
                 name: name,
-                price: price,
-                dis_price: disPrice,
-                item_price: itemPrice,
+                price: price ? price.toString() : "0",
+                dis_price: disPrice ? disPrice.toString() : "0",
+                item_price: itemPrice ? itemPrice.toString() : "0",
                 quantity: quantity,
                 image: photo,
                 photo: photo,
@@ -1578,6 +1578,44 @@
             $('#payment-processing-overlay').fadeOut(300);
             return false;
         }
+
+        // Check Firebase availability
+        console.log('🔍 Checking Firebase availability at start of finalCheckout...');
+        console.log('  - window.firebase exists:', !!window.firebase);
+        console.log('  - firebase exists:', typeof firebase !== 'undefined');
+        console.log('  - window.database exists:', !!window.database);
+        console.log('  - database exists:', typeof database !== 'undefined');
+
+        if (typeof firebase === 'undefined') {
+            console.error('❌ Firebase is not loaded!');
+            if (typeof window.firebase !== 'undefined') {
+                console.log('✅ Using window.firebase instead');
+                firebase = window.firebase;
+            } else {
+                console.error('❌ Firebase is not available at all!');
+                showCheckoutLog('System error: Firebase not loaded. Please refresh the page.');
+                $('#payment-processing-overlay').fadeOut(300);
+                return false;
+            }
+        }
+
+        if (typeof database === 'undefined') {
+            console.error('❌ Database is not loaded!');
+            if (typeof window.database !== 'undefined') {
+                console.log('✅ Using window.database instead');
+                database = window.database;
+            } else if (firebase && firebase.firestore) {
+                console.log('✅ Creating database from firebase.firestore()');
+                database = firebase.firestore();
+            } else {
+                console.error('❌ Database is not available at all!');
+                showCheckoutLog('System error: Database not loaded. Please refresh the page.');
+                $('#payment-processing-overlay').fadeOut(300);
+                return false;
+            }
+        }
+
+        console.log('✅ Firebase and database checks passed');
 
         console.log('Products array validated:', products.length, 'items found');
 
@@ -1697,8 +1735,30 @@
 
             var couponId = $("#coupon_id").val();
 
-            var createdAt = (typeof firebase !== 'undefined' && firebase.firestore) ?
-                firebase.firestore.FieldValue.serverTimestamp() : new Date();
+            console.log('🔍 Checking Firebase availability before serverTimestamp...');
+            console.log('  - typeof firebase:', typeof firebase);
+            console.log('  - firebase:', firebase);
+            console.log('  - firebase.firestore:', firebase ? firebase.firestore : 'N/A');
+            console.log('  - firebase.firestore.FieldValue:', firebase && firebase.firestore ? firebase.firestore.FieldValue : 'N/A');
+
+            var createdAt;
+            try {
+                if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                    console.log('✅ Using firebase.firestore.FieldValue.serverTimestamp()');
+                    createdAt = firebase.firestore.FieldValue.serverTimestamp();
+                } else {
+                    console.log('⚠️ Firebase FieldValue.serverTimestamp not available, using new Date()');
+                    console.log('  - Firebase available:', typeof firebase !== 'undefined');
+                    console.log('  - Firestore available:', firebase && !!firebase.firestore);
+                    console.log('  - FieldValue available:', firebase && firebase.firestore && !!firebase.firestore.FieldValue);
+                    console.log('  - serverTimestamp available:', firebase && firebase.firestore && firebase.firestore.FieldValue && !!firebase.firestore.FieldValue.serverTimestamp);
+                    createdAt = new Date();
+                }
+            } catch (error) {
+                console.error('❌ Error setting createdAt:', error);
+                createdAt = new Date();
+            }
+            console.log('✅ createdAt set to:', createdAt);
 
             var discount = $("#discount_amount").val();
 
@@ -1745,7 +1805,7 @@
             var specialDiscount = [];
 
             var specialDiscount = {
-                'special_discount': specialOfferDiscountAmount,
+                'special_discount': specialOfferDiscountAmount ? specialOfferDiscountAmount.toString() : "0",
                 'specialType': specialOfferType,
                 'special_discount_label': specialOfferDiscountVal,
 
@@ -2361,22 +2421,22 @@
                     'couponCode': couponCode,
                     'couponId': couponId,
                     'couponId': couponId,
-                    'discount': parseFloat(discount),
+                    'discount': discount ? parseFloat(discount).toString() : "0",
                     "createdAt": createdAt,
                     'id': id_order,
                     'products': products,
                     'status': status,
                     'vendor': vendorDetails,
                     'vendorID': vendorDetails.id,
-                    'deliveryCharge': deliveryCharge,
-                    'tip_amount': tip_amount,
-                    'adminCommission': adminCommission,
+                    'deliveryCharge': deliveryCharge ? deliveryCharge.toString() : "0",
+                    'tip_amount': tip_amount ? tip_amount.toString() : "0",
+                    'adminCommission': adminCommission ? adminCommission.toString() : "0",
                     adminCommissionType: adminCommissionType,
                     'payment_method': payment_method,
                     'takeAway': take_away,
                     "taxSetting": taxSetting,
                     "tax_label": tax_label,
-                    "tax": tax,
+                    "tax": tax ? tax.toString() : "0",
                     "notes": notes,
                     "specialDiscount": specialDiscount,
                     scheduleTime: scheduleTime,
@@ -2408,7 +2468,7 @@
                             if (payment_method == "wallet") {
                                 console.log('Processing wallet payment...');
                                 wallet_amount = wallet_amount - total_pay;
-                                database.collection('users').doc(userId).update({ 'wallet_amount': wallet_amount }).then(async function (result) {
+                                database.collection('users').doc(userId).update({ 'wallet_amount': wallet_amount.toString() }).then(async function (result) {
                                     console.log('Wallet updated successfully');
                                     $('#cart_list').html(data.html);
                                     loadcurrencynew();
