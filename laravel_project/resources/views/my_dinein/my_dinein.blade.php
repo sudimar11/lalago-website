@@ -118,7 +118,7 @@
 
     var append_categories = '';
 
-    var createdAtman=firebase.firestore.Timestamp.fromDate(new Date());
+    var createdAtman=window.firebase.firestore.Timestamp.fromDate(new Date());
     var createdAt={_nanoseconds: createdAtman.nanoseconds,_seconds: createdAtman.seconds};
     console.log(createdAtman);
     console.log("createdAtman");

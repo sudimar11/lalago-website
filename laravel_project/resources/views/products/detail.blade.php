@@ -260,11 +260,13 @@
         });
 
         $(document).on("click", '.add-to-cart', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
 
-            @guest
+            @if(!session('logged_in'))
                 window.location.href = '<?php    echo route('login'); ?>';
                 return false;
-            @endguest
+            @endif
 
             var $elem = $(this);
 

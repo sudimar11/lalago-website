@@ -20,7 +20,7 @@ class ProfileController extends Controller
     		\Redirect::to('set-location')->send();
 		}
 		 
-        $this->middleware('auth');
+        $this->middleware('firebase.auth');
     }
     /**
      * Show the application dashboard.
@@ -30,9 +30,10 @@ class ProfileController extends Controller
 
     public function index()
     {
-        $user = Auth::user();
-        $id = Auth::id();
-        $exist = VendorUsers::where('user_id',$id)->first();
+        // Get user from Firebase session instead of Laravel Auth
+        $id = session('user_id');
+        $email = session('email');
+        
       	return view('users.profile')->with('id',$id);
     }
 }

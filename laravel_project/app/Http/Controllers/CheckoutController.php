@@ -18,11 +18,9 @@ class CheckoutController extends Controller
      */
     public function __construct()
     {
-    	if(!isset($_COOKIE['address_name'])) {
-    		\Redirect::to('set-location')->send();
-		}
-
-        $this->middleware('auth');
+        $this->middleware('firebase.auth');
+        
+        // Don't check cookies here - let checkout() method handle address logic from database
     }
 
    /**
@@ -32,49 +30,87 @@ class CheckoutController extends Controller
      */
     public function checkout()
     {
-        $email = Auth::user()->email;
-
-        $user = User::where('email', $email)->first();
+        // Get user data from session (Firebase-based auth)
+        $email = session('email');
+        $userId = session('user_id'); // Firebase UID
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            return redirect('/login')->with('error', 'Please login to continue');
+        }
+        
+        // Create a user object from session data for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email,
+            'firstName' => session('firstName', ''),
+            'lastName' => session('lastName', ''),
+            'name' => session('name', ''),
+            'profilePicture' => session('profilePicture', '')
+        ];
 
         $cart = Session::get('cart', []);
-
-        if(Session::get('takeawayOption')=="true"){
-
-        }else{
-        $deliveryChargemain=@$_COOKIE['deliveryChargemain'];
-        $address_lat=@$_COOKIE['address_lat'];
-        $address_lng=@$_COOKIE['address_lng'];
-        $restaurant_latitude=@$_COOKIE['restaurant_latitude'];
-        $restaurant_longitude=@$_COOKIE['restaurant_longitude'];
-
-        if(@$deliveryChargemain && @$address_lat && @$address_lng && @$restaurant_latitude && @$restaurant_longitude){
-            $deliveryChargemain=json_decode($deliveryChargemain);
-            if(!empty($deliveryChargemain)){
-                $delivery_charges_per_km=$deliveryChargemain->delivery_charges_per_km;
-                $minimum_delivery_charges=$deliveryChargemain->minimum_delivery_charges;
-                $minimum_delivery_charges_within_km=$deliveryChargemain->minimum_delivery_charges_within_km;
-                $kmradius=$this->distance($address_lat, $address_lng, $restaurant_latitude, $restaurant_longitude, 'K');
-                if($minimum_delivery_charges_within_km >$kmradius){
-                    $cart['deliverychargemain']=$minimum_delivery_charges;
-                }else{
-                    $cart['deliverychargemain']=round(($kmradius*$delivery_charges_per_km), 2);
-                }
-                $cart['deliverykm']=$kmradius;
-
-            }
-        } elseif (@$address_lat && @$address_lng && @$restaurant_latitude && @$restaurant_longitude) {
-            // Calculate distance even if delivery charge info is not available
-            $kmradius = $this->distance($address_lat, $address_lng, $restaurant_latitude, $restaurant_longitude, 'K');
-            $cart['deliverykm'] = $kmradius;
+        
+        // Get default address from database (if exists)
+        // Note: shippingAddress is stored in Firebase and may need to be fetched differently
+        // For now, we'll rely on the JavaScript to fetch it from Firebase
+        $defaultAddress = null;
+        
+        // Determine address source: Cookies for now (JavaScript will handle Firebase addresses)
+        $address_lat = null;
+        $address_lng = null;
+        $address_name = null;
+        
+        if (isset($_COOKIE['address_lat']) && isset($_COOKIE['address_lng'])) {
+            // Use cookies if available
+            $address_lat = $_COOKIE['address_lat'];
+            $address_lng = $_COOKIE['address_lng'];
+            $address_name = $_COOKIE['address_name'] ?? '';
         }
-        $cart['deliverycharge']=@$cart['deliverychargemain'];
 
+        // Calculate delivery charges
+        if (Session::get('takeawayOption') == "true") {
+            // Takeaway - no delivery charge
+        } else {
+            $deliveryChargemain = @$_COOKIE['deliveryChargemain'];
+            $restaurant_latitude = @$_COOKIE['restaurant_latitude'];
+            $restaurant_longitude = @$_COOKIE['restaurant_longitude'];
+
+            if ($address_lat && $address_lng && $restaurant_latitude && $restaurant_longitude) {
+                if ($deliveryChargemain) {
+                    $deliveryChargemain = json_decode($deliveryChargemain);
+                    if (!empty($deliveryChargemain)) {
+                        $delivery_charges_per_km = $deliveryChargemain->delivery_charges_per_km;
+                        $minimum_delivery_charges = $deliveryChargemain->minimum_delivery_charges;
+                        $minimum_delivery_charges_within_km = $deliveryChargemain->minimum_delivery_charges_within_km;
+                        $kmradius = $this->distance($address_lat, $address_lng, $restaurant_latitude, $restaurant_longitude, 'K');
+                        
+                        if ($minimum_delivery_charges_within_km > $kmradius) {
+                            $cart['deliverychargemain'] = $minimum_delivery_charges;
+                        } else {
+                            $cart['deliverychargemain'] = round(($kmradius * $delivery_charges_per_km), 2);
+                        }
+                        $cart['deliverykm'] = $kmradius;
+                    }
+                } elseif ($restaurant_latitude && $restaurant_longitude) {
+                    // Calculate distance even if delivery charge info is not available
+                    $kmradius = $this->distance($address_lat, $address_lng, $restaurant_latitude, $restaurant_longitude, 'K');
+                    $cart['deliverykm'] = $kmradius;
+                }
+            }
+            $cart['deliverycharge'] = @$cart['deliverychargemain'];
+        }
 
         Session::put('cart', $cart);
         Session::save();
 
-        }
-        return view('checkout.checkout',['is_checkout'=>1,'cart'=>$cart,'id'=>$user->id]);
+        return view('checkout.checkout', [
+            'is_checkout' => 1,
+            'cart' => $cart,
+            'id' => $user->id,
+            'user_email' => $user->email,
+            'default_address' => $defaultAddress
+        ]);
     }
 
     /**
@@ -84,9 +120,20 @@ class CheckoutController extends Controller
      */
     public function proccesstopay(Request $request)
     {
-
-        $email = Auth::user()->email;
-        $user = User::where('email', $email)->first();
+        $email = session('email');
+        $userId = session('user_id');
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            return redirect('/login')->with('error', 'Please login to continue');
+        }
+        
+        // Create user object from session for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email
+        ];
+        
         $cart = Session::get('cart', []);
 
         if(@$cart['cart_order']){
@@ -306,7 +353,22 @@ class CheckoutController extends Controller
      */
     public function processStripePayment(Request $request)
     {
-        $email = Auth::user()->email;
+        $email = session('email');
+        $userId = session('user_id');
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            $res=array('status'=>false, 'message'=>'Please login to continue');
+            echo json_encode($res);
+            exit;
+        }
+        
+        // Create user object from session for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email
+        ];
+        
         $input=$request->all();
         //echo "<pre>";print_r($input);exit;
         $cart = Session::get('cart', []);
@@ -360,7 +422,22 @@ class CheckoutController extends Controller
     }
     public function processMercadoPagoPayment(Request $request)
     {
-        $email = Auth::user()->email;
+        $email = session('email');
+        $userId = session('user_id');
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            $res=array('status'=>false, 'message'=>'Please login to continue');
+            echo json_encode($res);
+            exit;
+        }
+        
+        // Create user object from session for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email
+        ];
+        
         $input=$request->all();
         $cart = Session::get('cart', []);
         //print_r($input['token_id']);exit;
@@ -437,7 +514,22 @@ class CheckoutController extends Controller
      */
     public function processPaypalPayment(Request $request)
     {
-        $email = Auth::user()->email;
+        $email = session('email');
+        $userId = session('user_id');
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            $res=array('status'=>false, 'message'=>'Please login to continue');
+            echo json_encode($res);
+            exit;
+        }
+        
+        // Create user object from session for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email
+        ];
+        
         $input=$request->all();
 
         $cart = Session::get('cart', []);
@@ -473,8 +565,20 @@ class CheckoutController extends Controller
     public function razorpaypayment(Request $request)
     {
         $input = $request->all();
-        $email = Auth::user()->email;
-        $user = User::where('email',$email)->first();
+        $email = session('email');
+        $userId = session('user_id');
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            return redirect('/login')->with('error', 'Please login to continue');
+        }
+        
+        // Create user object from session for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email
+        ];
+        
         $cart = Session::get('cart', []);
         $api_secret=$cart['cart_order']['razorpaySecret'];
         $api_key=$cart['cart_order']['razorpayKey'];
@@ -511,8 +615,19 @@ class CheckoutController extends Controller
         $cart = Session::get('cart', []);
         //echo "<pre>";print_r($cart['cart_order']);exit;
         $order_json=array();
-        $email = Auth::user()->email;
-        $user = User::where('email',$email)->first();
+        $email = session('email');
+        $userId = session('user_id');
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            return redirect('/login')->with('error', 'Please login to continue');
+        }
+        
+        // Create user object from session for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email
+        ];
 
         if(isset($_GET['token'])){
             $payfast_payment=Session::get('payfast_payment_token');
@@ -571,8 +686,22 @@ class CheckoutController extends Controller
     public function orderProccessing(Request $request)
     {
         $cart_order=$request->all();
-        $email = Auth::user()->email;
-        $user = User::where('email',$email)->first();
+        $email = session('email');
+        $userId = session('user_id');
+        
+        // Check if user session exists
+        if (!$email || !$userId) {
+            $res=array('status'=>false, 'message'=>'Please login to continue');
+            echo json_encode($res);
+            exit;
+        }
+        
+        // Create user object from session for compatibility
+        $user = (object) [
+            'id' => $userId,
+            'email' => $email
+        ];
+        
         $cart = Session::get('cart', []);
 
 

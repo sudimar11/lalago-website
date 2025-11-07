@@ -80,6 +80,16 @@ class ProductController extends Controller
     {
 
         $req = $request->all();
+        
+        // Validate item data before adding to cart
+        if (empty($req['name']) || empty($req['quantity']) || $req['quantity'] <= 0 || 
+            (empty($req['price']) && empty($req['item_price'])) || 
+            ($req['price'] <= 0 && $req['item_price'] <= 0)) {
+            $res = array('status' => false, 'message' => 'Invalid item data');
+            echo json_encode($res);
+            exit;
+        }
+        
         $id = $req['id'];
         $restaurant_id = $req['restaurant_id'];
         $cart = Session::get('cart', []);

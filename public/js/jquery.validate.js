@@ -1,17 +1,27 @@
+// This script handles App Check initialization for Firebase
+// Note: Firebase must already be initialized before this script loads
 
-var firebaseConfig = {
-    apiKey: $.decrypt($.cookie('XSRF-TOKEN-AK')),
-    authDomain: $.decrypt($.cookie('XSRF-TOKEN-AD')),
-    databaseURL: $.decrypt($.cookie('XSRF-TOKEN-DU')),
-    projectId: $.decrypt($.cookie('XSRF-TOKEN-PI')),
-    storageBucket: $.decrypt($.cookie('XSRF-TOKEN-SB')),
-    messagingSenderId: $.decrypt($.cookie('XSRF-TOKEN-MS')),
-    appId: $.decrypt($.cookie('XSRF-TOKEN-AI')),
-    measurementId: $.decrypt($.cookie('XSRF-TOKEN-MI'))
+// Ensure Firebase and Firestore are globally available
+console.log('🔧 jquery.validate.js: Checking global Firebase references...');
+if (typeof firebase !== 'undefined') {
+    if (!window.firebase) {
+        window.firebase = firebase;
+        console.log('✅ Set window.firebase');
+    } else {
+        console.log('✅ window.firebase already set');
+    }
+    
+    if (!window.database && firebase.firestore) {
+        window.database = firebase.firestore();
+        console.log('✅ Set window.database');
+    } else {
+        console.log('✅ window.database already set');
+    }
+    
+    console.log('✅ Global firebase and database objects confirmed ready');
+} else {
+    console.error('❌ Firebase not found! Make sure Firebase is loaded before this script.');
 }
-
-// Initialize Firebase
-firebase.initializeApp(firebaseConfig);
 
 // Global flag to track App Check initialization
 window.appCheckInitialized = false;
@@ -88,6 +98,7 @@ async function initializeAppCheck() {
 }
 
 // Initialize App Check first and set up global promise
+console.log('🚀 Creating window.appCheckPromise...');
 window.appCheckPromise = initializeAppCheck().then((appCheckInitialized) => {
     console.log('🔐 App Check initialization completed:', appCheckInitialized ? 'SUCCESS' : 'FAILED');
     return appCheckInitialized;
@@ -95,6 +106,7 @@ window.appCheckPromise = initializeAppCheck().then((appCheckInitialized) => {
     console.error('💥 App Check initialization failed:', error);
     return false;
 });
+console.log('✅ window.appCheckPromise created and assigned');
 
 // Enhanced error handling for Firestore operations
 function handleFirestoreError(error, operation = 'Firestore operation') {
@@ -125,6 +137,15 @@ function handleFirestoreError(error, operation = 'Firestore operation') {
 
 // Override Firebase Firestore methods to include better error handling
 const originalFirestore = firebase.firestore;
+
+// CRITICAL: Preserve GeoPoint and Timestamp before overriding
+const OriginalGeoPoint = originalFirestore.GeoPoint;
+const OriginalTimestamp = originalFirestore.Timestamp;
+
+console.log('🔧 Wrapping firebase.firestore with error handling');
+console.log('  - Preserving GeoPoint:', !!OriginalGeoPoint);
+console.log('  - Preserving Timestamp:', !!OriginalTimestamp);
+
 firebase.firestore = function() {
     const db = originalFirestore.apply(this, arguments);
     
@@ -155,4 +176,18 @@ firebase.firestore = function() {
     };
     
     return db;
-}; 
+};
+
+// CRITICAL: Restore GeoPoint and Timestamp on the wrapped function
+if (OriginalGeoPoint) {
+    firebase.firestore.GeoPoint = OriginalGeoPoint;
+    console.log('✅ Restored GeoPoint on wrapped firebase.firestore');
+}
+
+if (OriginalTimestamp) {
+    firebase.firestore.Timestamp = OriginalTimestamp;
+    console.log('✅ Restored Timestamp on wrapped firebase.firestore');
+}
+
+// Also update window.firebase.firestore to point to the wrapped version
+window.firebase.firestore = firebase.firestore; 

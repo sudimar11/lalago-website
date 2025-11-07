@@ -24,7 +24,12 @@ if(@$cart['item']){ foreach ($cart['item'] as $key => $value_vendor) {  $item_co
 
     <input type="hidden" name="main_vendor_id" value="<?php echo @$key; ?>" id="main_vendor_id">
 
-    <?php foreach ($value_vendor as $key1 => $value_item) {        ?>
+    <?php foreach ($value_vendor as $key1 => $value_item) { 
+        // Skip items with invalid data (quantity 0 or no name)
+        if (empty($value_item['name']) || $value_item['quantity'] <= 0) {
+            continue;
+        }
+    ?>
 
 
     <div class="product-item gold-members row align-items-center py-2 border mb-2 rounded-lg m-0"
@@ -301,7 +306,8 @@ if (@$cart['tip_amount']) {
 
 ?>
 
-
+{{-- DELIVERY OPTION DISPLAY DISABLED --}}
+<?php /*
 <div class="bg-white p-3 clearfix delivery-box">
 
     <h3>{{trans('lang.delivery_option')}}</h3>
@@ -352,6 +358,24 @@ if (@$cart['tip_amount']) {
     </div>
 
 </div>
+*/ ?>
+
+<?php 
+// Set default delivery option
+$delivery_option = '';
+if (@$cart['delivery_option']) {
+    $delivery_option = $cart['delivery_option'];
+} else {
+    $delivery_option = @$cart['delivery_option'];
+    Session::get('takeawayOption');
+    if (Session::get('takeawayOption') == "true") {
+        $delivery_option = "takeaway";
+    } else {
+        $delivery_option = "delivery";
+    }
+}
+?>
+<input type="hidden" name="delivery_option" value="<?php echo $delivery_option; ?>">
 
 
 <div class="bg-white px-3 clearfix delevery-partner"

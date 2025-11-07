@@ -449,7 +449,17 @@
                        var id=data.id;
                        database.collection('gift_purchases').doc(id).update({'redeem':true}).then(function(result){
                          var id_wallet = database.collection('tmp').doc().id;
-                         var createdDate = firebase.firestore.FieldValue.serverTimestamp();
+                         var createdDate;
+                         try {
+                             if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                                 createdDate = firebase.firestore.FieldValue.serverTimestamp();
+                             } else {
+                                 createdDate = new Date();
+                             }
+                         } catch (error) {
+                             console.error('❌ Error setting createdDate:', error);
+                             createdDate = new Date();
+                         }
 
                            database.collection('wallet').doc(id_wallet).set({
                                'id': id_wallet,

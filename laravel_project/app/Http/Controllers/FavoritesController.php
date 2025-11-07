@@ -17,7 +17,7 @@ class FavoritesController extends Controller
     		\Redirect::to('set-location')->send();
 		}
         
-        $this->middleware('auth');
+        $this->middleware('firebase.auth');
     }
     /**
      * Show the application dashboard.

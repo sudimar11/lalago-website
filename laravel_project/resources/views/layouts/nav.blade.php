@@ -2,38 +2,45 @@
     <ul class="second-nav">
 
         <li><a href="{{url('/')}}"><i class="feather-home mr-2"></i> {{trans('lang.home_page')}}</a></li>
-        @auth
-        <li><a href="{{url('my_order')}}"><i class="feather-list mr-2"></i> {{trans('lang.my_orders')}}</a></li>
+        <li><a href="{{url('/checkout')}}"><i class="feather-shopping-cart mr-2"></i> {{trans('lang.cart')}}</a></li>
+        @if(session('logged_in'))
+            <li><a href="{{url('my_order')}}"><i class="feather-list mr-2"></i> {{trans('lang.my_orders')}}</a></li>
 
-        <li><a href="{{url('transactions')}}"><i class="feather-list mr-2"></i> {{trans('lang.my_transactions')}}</a>
-        </li>
-        <li><a href="{{route('favorites')}}"><i class="feather-heart mr-2"></i> {{trans('lang.favorite_stores')}}</a></li>
-        <li><a href="{{url('favorite-products')}}"><i class="feather-heart mr-2"></i> {{trans('lang.favorite_products')}}</a></li>
-        <li><a href="{{url('delivery-address')}}"><i class="feather-book mr-2"></i> {{trans('lang.address_book')}}</a>
-        </li>
+            <li><a href="{{url('transactions')}}"><i class="feather-list mr-2"></i> {{trans('lang.my_transactions')}}</a>
+            </li>
+            <li><a href="{{route('favorites')}}"><i class="feather-heart mr-2"></i> {{trans('lang.favorite_stores')}}</a>
+            </li>
+            <li><a href="{{url('favorite-products')}}"><i class="feather-heart mr-2"></i>
+                    {{trans('lang.favorite_products')}}</a></li>
+            <li><a href="{{url('delivery-address')}}"><i class="feather-book mr-2"></i> {{trans('lang.address_book')}}</a>
+            </li>
 
-        <li><a href="{{url('restaurants')}}"><i class="feather-list mr-2"></i> {{trans('lang.all_restaurants')}}</a>
-        </li>
-        <li><a href="{{url('profile')}}"><i class="feather-user mr-2"></i>{{trans('lang.profile')}}</a></li>
-        <li><a href="{{url('contact-us')}}"><i class="feather-user mr-2"></i>{{trans('lang.contact_us')}}</a></li>
-        <li><a href="{{url('logout')}}" onclick="event.preventDefault();
-                                             document.getElementById('logout-form').submit();"><i
+            <li><a href="{{url('restaurants')}}"><i class="feather-list mr-2"></i> {{trans('lang.all_restaurants')}}</a>
+            </li>
+            <li><a href="{{url('profile')}}"><i class="feather-user mr-2"></i>{{trans('lang.profile')}}</a></li>
+            <li><a href="{{url('contact-us')}}"><i class="feather-user mr-2"></i>{{trans('lang.contact_us')}}</a></li>
+            <li><a href="{{url('logout')}}" onclick="event.preventDefault();
+                                                 document.getElementById('logout-form').submit();"><i
                         class="feather-user mr-2"></i>{{trans('lang.logout')}}</a></li>
-        <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
-            @csrf
-        </form>
+            <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+                @csrf
+            </form>
 
-        <li><p class="referral_code"></p></li>
-        
+            <li>
+                <p class="referral_code"></p>
+            </li>
+
         @else
-        <li><a href="{{url('contact-us')}}"><i class="feather-user mr-2"></i>{{trans('lang.contact_us')}}</a></li>
-        <li><a href="{{url('restaurants')}}"><i class="feather-list mr-2"></i> {{trans('lang.all_restaurants')}}</a>
-        </li>
-        <li><a href="{{url('login')}}"><i class="feather-user mr-2"></i>{{trans('lang.login')}}</a></li>
-        <li><a href="{{url('signup')}}"><i class="feather-user mr-2"></i>{{trans('lang.register')}}</a></li>
-        @endauth
+            <li><a href="{{url('contact-us')}}"><i class="feather-user mr-2"></i>{{trans('lang.contact_us')}}</a></li>
+            <li><a href="{{url('restaurants')}}"><i class="feather-list mr-2"></i> {{trans('lang.all_restaurants')}}</a>
+            </li>
+            <li><a href="{{url('login')}}"><i class="feather-user mr-2"></i>{{trans('lang.login')}}</a></li>
+            <li><a href="{{url('signup')}}"><i class="feather-user mr-2"></i>{{trans('lang.register')}}</a></li>
+        @endif
 
-        <li><p class="web_version"></p></li>
+        <li>
+            <p class="web_version"></p>
+        </li>
 
     </ul>
 
@@ -42,6 +49,12 @@
             <a class="text-danger" href="{{url('/')}}">
                 <p class="h5 m-0"><i class="feather-home text-danger"></i></p>
                 {{trans('lang.home')}}
+            </a>
+        </li>
+        <li class="cart">
+            <a href="{{url('/checkout')}}">
+                <p class="h5 m-0"><i class="feather-shopping-cart"></i></p>
+                {{trans('lang.cart')}}
             </a>
         </li>
         <!-- <li class="github">
@@ -59,7 +72,7 @@
     </ul>
 </nav>
 <div class="modal fade" id="exampleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
-     aria-hidden="true">
+    aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
@@ -76,38 +89,46 @@
                         </div>
                         <div class="custom-control border-bottom px-0  custom-radio">
                             <input type="radio" id="customRadio1f" name="location" class="custom-control-input" checked>
-                            <label class="custom-control-label py-3 w-100 px-3" for="customRadio1f">{{trans('lang.top_rated')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="customRadio1f">{{trans('lang.top_rated')}}</label>
                         </div>
                         <div class="custom-control border-bottom px-0  custom-radio">
                             <input type="radio" id="customRadio2f" name="location" class="custom-control-input">
-                            <label class="custom-control-label py-3 w-100 px-3" for="customRadio2f">{{trans('lang.nearest_me')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="customRadio2f">{{trans('lang.nearest_me')}}</label>
                         </div>
                         <div class="custom-control border-bottom px-0  custom-radio">
                             <input type="radio" id="customRadio3f" name="location" class="custom-control-input">
-                            <label class="custom-control-label py-3 w-100 px-3" for="customRadio3f">{{trans('lang.cost_high_to_low')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="customRadio3f">{{trans('lang.cost_high_to_low')}}</label>
                         </div>
                         <div class="custom-control border-bottom px-0  custom-radio">
                             <input type="radio" id="customRadio4f" name="location" class="custom-control-input">
-                            <label class="custom-control-label py-3 w-100 px-3" for="customRadio4f">{{trans('lang.cost_low_to_high')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="customRadio4f">{{trans('lang.cost_low_to_high')}}</label>
                         </div>
                         <div class="custom-control border-bottom px-0  custom-radio">
                             <input type="radio" id="customRadio5f" name="location" class="custom-control-input">
-                            <label class="custom-control-label py-3 w-100 px-3" for="customRadio5f">{{trans('lang.most_popular')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="customRadio5f">{{trans('lang.most_popular')}}</label>
                         </div>
                         <div class="p-3 bg-light border-bottom">
                             <h6 class="m-0">{{trans('lang.FILTER')}}</h6>
                         </div>
                         <div class="custom-control border-bottom px-0  custom-checkbox">
                             <input type="checkbox" class="custom-control-input" id="defaultCheck1" checked>
-                            <label class="custom-control-label py-3 w-100 px-3" for="defaultCheck1">{{trans('lang.open_now')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="defaultCheck1">{{trans('lang.open_now')}}</label>
                         </div>
                         <div class="custom-control border-bottom px-0  custom-checkbox">
                             <input type="checkbox" class="custom-control-input" id="defaultCheck2">
-                            <label class="custom-control-label py-3 w-100 px-3" for="defaultCheck2">{{trans('lang.credit_cards')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="defaultCheck2">{{trans('lang.credit_cards')}}</label>
                         </div>
                         <div class="custom-control border-bottom px-0  custom-checkbox">
                             <input type="checkbox" class="custom-control-input" id="defaultCheck3">
-                            <label class="custom-control-label py-3 w-100 px-3" for="defaultCheck3">{{trans('lang.alcohol_served')}}</label>
+                            <label class="custom-control-label py-3 w-100 px-3"
+                                for="defaultCheck3">{{trans('lang.alcohol_served')}}</label>
                         </div>
                         <div class="p-3 bg-light border-bottom">
                             <h6 class="m-0">{{trans('lang.additional_filter')}}</h6>

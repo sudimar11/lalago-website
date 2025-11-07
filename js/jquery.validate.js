@@ -1,21 +1,26 @@
+// This script handles App Check initialization for Firebase
+// Note: Firebase must already be initialized before this script loads
 
-// Check if Firebase is already initialized
-if (typeof firebase === 'undefined' || !firebase.apps || firebase.apps.length === 0) {
-    var firebaseConfig = {
-        apiKey: $.decrypt($.cookie('XSRF-TOKEN-AK')),
-        authDomain: $.decrypt($.cookie('XSRF-TOKEN-AD')),
-        databaseURL: $.decrypt($.cookie('XSRF-TOKEN-DU')),
-        projectId: $.decrypt($.cookie('XSRF-TOKEN-PI')),
-        storageBucket: $.decrypt($.cookie('XSRF-TOKEN-SB')),
-        messagingSenderId: $.decrypt($.cookie('XSRF-TOKEN-MS')),
-        appId: $.decrypt($.cookie('XSRF-TOKEN-AI')),
-        measurementId: $.decrypt($.cookie('XSRF-TOKEN-MI'))
+// Ensure Firebase and Firestore are globally available
+console.log('🔧 jquery.validate.js: Checking global Firebase references...');
+if (typeof firebase !== 'undefined') {
+    if (!window.firebase) {
+        window.firebase = firebase;
+        console.log('✅ Set window.firebase');
+    } else {
+        console.log('✅ window.firebase already set');
     }
-
-    // Initialize Firebase
-    firebase.initializeApp(firebaseConfig);
+    
+    if (!window.database && firebase.firestore) {
+        window.database = firebase.firestore();
+        console.log('✅ Set window.database');
+    } else {
+        console.log('✅ window.database already set');
+    }
+    
+    console.log('✅ Global firebase and database objects confirmed ready');
 } else {
-    console.log('🔥 Firebase already initialized, skipping...');
+    console.error('❌ Firebase not found! Make sure Firebase is loaded before this script.');
 }
 
 // Global flag to track App Check initialization
@@ -134,6 +139,15 @@ function handleFirestoreError(error, operation = 'Firestore operation') {
 
 // Override Firebase Firestore methods to include better error handling
 const originalFirestore = firebase.firestore;
+
+// CRITICAL: Preserve GeoPoint and Timestamp before overriding
+const OriginalGeoPoint = originalFirestore.GeoPoint;
+const OriginalTimestamp = originalFirestore.Timestamp;
+
+console.log('🔧 Wrapping firebase.firestore with error handling');
+console.log('  - Preserving GeoPoint:', !!OriginalGeoPoint);
+console.log('  - Preserving Timestamp:', !!OriginalTimestamp);
+
 firebase.firestore = function() {
     const db = originalFirestore.apply(this, arguments);
     
@@ -164,4 +178,18 @@ firebase.firestore = function() {
     };
     
     return db;
-}; 
+};
+
+// CRITICAL: Restore GeoPoint and Timestamp on the wrapped function
+if (OriginalGeoPoint) {
+    firebase.firestore.GeoPoint = OriginalGeoPoint;
+    console.log('✅ Restored GeoPoint on wrapped firebase.firestore');
+}
+
+if (OriginalTimestamp) {
+    firebase.firestore.Timestamp = OriginalTimestamp;
+    console.log('✅ Restored Timestamp on wrapped firebase.firestore');
+}
+
+// Also update window.firebase.firestore to point to the wrapped version
+window.firebase.firestore = firebase.firestore; 

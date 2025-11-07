@@ -64,11 +64,15 @@
                 success: function (response) {
                     var count = response.count || 0;
                     var badge = $('#cart-badge');
+                    var badgeMobile = $('#cart-badge-mobile');
                     if (count > 0) {
                         badge.text(count);
                         badge.show();
+                        badgeMobile.text(count);
+                        badgeMobile.show();
                     } else {
                         badge.hide();
+                        badgeMobile.hide();
                     }
                 }
             });
@@ -106,7 +110,7 @@
                                 <i class="feather-search h6 mr-2 mb-0"></i> <span>{{trans('lang.search')}}</span>
                             </div>
                         </a>
-                        @auth
+                        @if(session('logged_in'))
 
                         @else
 
@@ -115,22 +119,18 @@
                                 <i class="feather-user h6 mr-2 mb-0"></i> <span>{{trans('lang.signin')}}</span>
                             </div>
                         </a>
-                        @endauth
+                        @endif
                         <div class="dropdown mr-4 m-none">
                             <a href="#" class="dropdown-toggle text-dark py-3 d-block" id="dropdownMenuButton"
                                data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
 
                             </a>
                             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="dropdownMenuButton">
-                                @auth
+                                @if(session('logged_in'))
 
                                 <a class="dropdown-item" href="{{url('profile')}}">{{trans('lang.my_account')}}</a>
                                 <a class="dropdown-item"
                                    href="{{url('restaurants')}}">{{trans('lang.all_restaurants')}}</a>
-                                <a class="dropdown-item dine_in_menu" style="display: none;"
-                                   href="{{url('restaurants')}}?dinein=1">{{trans('lang.dine_in_restaurants')}}</a>
-                                <a class="dropdown-item"
-                                   href="{{ route('faq') }}">{{trans('lang.delivery_support')}}</a>
                                 <a class="dropdown-item" href="{{url('contact-us')}}">{{trans('lang.contact_us')}}</a>
                                 <a class="dropdown-item" href="{{ route('terms') }}">{{trans('lang.terms_use')}}</a>
                                 <a class="dropdown-item"
@@ -142,16 +142,12 @@
                                 @else
                                 <a class="dropdown-item"
                                    href="{{url('restaurants')}}">{{trans('lang.all_restaurants')}}</a>
-                                <a class="dropdown-item dine_in_menu" style="display: none;"
-                                   href="{{url('restaurants')}}?dinein=1">{{trans('lang.dine_in_restaurants')}}</a>
-                                <a class="dropdown-item"
-                                   href="{{ route('faq') }}">{{trans('lang.delivery_support')}}</a>
                                 <a class="dropdown-item" href="{{url('contact-us')}}">{{trans('lang.contact_us')}}</a>
                                 <a class="dropdown-item" href="{{ route('terms') }}">{{trans('lang.terms_use')}}</a>
                                 <a class="dropdown-item"
                                    href="{{ route('privacy') }}">{{trans('lang.privacy_policy')}}</a>
 
-                                @endauth
+                                @endif
 
 
                             </div>
@@ -162,7 +158,8 @@
                                 <span id="cart-badge" class="cart-badge" style="display: none;">0</span>
                             </div>
                         </a>
-                        <?php if (Session::get('takeawayOption') == "true") { ?>
+                        {{-- TAKEAWAY AND DELIVERY OPTION DISABLED --}}
+                        <?php /*if (Session::get('takeawayOption') == "true") { ?>
                             <div class="icon d-flex align-items-center text-dark takeaway-div">
 											<span class="takeaway-btn">
 												<i class="fa fa-car h6 mr-1 mb-0"></i> <span> {{trans('lang.take_away')}} </span>
@@ -180,7 +177,7 @@
                                                     class="slider round"></span>
 											</span>
                             </div>
-                        <?php } ?>
+                        <?php }*/ ?>
                         <div style="visibility: hidden;"
                              class="language-list icon d-flex align-items-center text-dark ml-2"
                              id="language_dropdown_box">
@@ -202,11 +199,19 @@
     </section>
 </header>
 <div class="d-none">
-    <div class="bg-primary p-3 d-flex align-items-center">
-        <a class="toggle togglew toggle-2" href="#"><span></span></a>
-        <!-- <h4 class="font-weight-bold m-0 text-white">Foodie</h4> -->
-        <a href="{{url('/')}}" class="mobile-logo brand-wrap mb-0">
-            <img alt="#" class="img-fluid" src="{{asset('img/logo_web.png')}}">
+    <div class="bg-primary d-flex align-items-center" style="padding: 12px 8px; flex-wrap: nowrap;">
+        <a href="{{url('/')}}" class="mobile-logo brand-wrap mb-0" style="flex-shrink: 0; margin-right: 15px;">
+            <img alt="#" class="img-fluid" src="{{asset('img/logo_web.png')}}" style="max-height: 35px;">
         </a>
+        <div class="d-flex align-items-center" style="flex-shrink: 0; gap: 20px; flex: 1;">
+            <a href="{{url('search')}}" class="text-white">
+                <i class="feather-search" style="font-size: 18px;"></i>
+            </a>
+            <a href="{{url('/checkout')}}" class="text-white position-relative">
+                <i class="feather-shopping-cart" style="font-size: 18px;"></i>
+                <span id="cart-badge-mobile" class="cart-badge" style="display: none;">0</span>
+            </a>
+        </div>
+        <a class="toggle togglew toggle-2" href="#" style="flex-shrink: 0; margin-left: 15px;"><span></span></a>
     </div>
 </div>

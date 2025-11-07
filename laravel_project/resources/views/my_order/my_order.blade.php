@@ -4,22 +4,36 @@
 @include('layouts.header')
 
 @php
-    use App\Models\user;
-    $cityToCountry= file_get_contents(asset('tz-cities-to-countries.json'));
-     $cityToCountry=json_decode($cityToCountry,true);
-    $countriesJs=array();
-    foreach($cityToCountry as $key=>$value){
-        $countriesJs[$key]=$value;
+    use App\Models\User;
+
+    // Safely load timezone data
+    $countriesJs = array();
+    try {
+        $jsonPath = public_path('tz-cities-to-countries.json');
+        if (file_exists($jsonPath)) {
+            $cityToCountry = file_get_contents($jsonPath);
+            $cityToCountry = json_decode($cityToCountry, true);
+            if (is_array($cityToCountry)) {
+                foreach ($cityToCountry as $key => $value) {
+                    $countriesJs[$key] = $value;
+                }
+            }
+        }
+    } catch (Exception $e) {
+        // If file doesn't exist or can't be read, continue with empty array
+        $countriesJs = array();
     }
-    
+
     // Get authenticated user's UUID
     $user_email = '';
     $user_uuid = '';
     $auth_id = Auth::id();
     if ($auth_id) {
-        $user = user::select('email', 'id')->where('id', $auth_id)->first();
-        $user_email = $user->email;
-        $user_uuid = $user->id;
+        $user = User::select('email', 'id')->where('id', $auth_id)->first();
+        if ($user) {
+            $user_email = $user->email;
+            $user_uuid = $user->id;
+        }
     }
 @endphp
 
@@ -50,7 +64,7 @@
                     <li class="nav-item" role="presentation">
 
                         <a class="nav-link border-0 text-dark py-3 active" id="completed-tab" data-toggle="tab"
-                           href="#completed" role="tab" aria-controls="completed" aria-selected="true">
+                            href="#completed" role="tab" aria-controls="completed" aria-selected="true">
 
                             <i class="feather-check mr-2 text-success mb-0"></i> {{trans('lang.completed')}}</a>
 
@@ -59,7 +73,7 @@
                     <li class="nav-item border-top" role="presentation">
 
                         <a class="nav-link border-0 text-dark py-3" id="progress-tab" data-toggle="tab" href="#progress"
-                           role="tab" aria-controls="progress" aria-selected="false">
+                            role="tab" aria-controls="progress" aria-selected="false">
 
                             <i class="feather-clock mr-2 text-warning mb-0"></i> {{trans('lang.on_progress')}}</a>
 
@@ -68,7 +82,7 @@
                     <li class="nav-item border-top" role="presentation">
 
                         <a class="nav-link border-0 text-dark py-3" id="canceled-tab" data-toggle="tab" href="#canceled"
-                           role="tab" aria-controls="canceled" aria-selected="false">
+                            role="tab" aria-controls="canceled" aria-selected="false">
 
                             <i class="feather-x-circle mr-2 text-danger mb-0"></i> {{trans('lang.canceled')}}</a>
 
@@ -131,17 +145,48 @@
 <script type="text/javascript">
 
     var user_uuid = "<?php echo $user_uuid; ?>";
-    console.log('User UUID:', user_uuid);
+    var user_email = "<?php echo $user_email; ?>";
+    console.log('🔍 User UUID:', user_uuid);
+    console.log('🔍 User Email:', user_email);
+    console.log('🔍 Database object:', database);
+
+    if (!user_uuid) {
+        console.error('❌ User UUID is empty! User may not be logged in.');
+    }
+
+    console.log('🔍 User UUID type:', typeof user_uuid);
+    console.log('🔍 User UUID value:', user_uuid);
+
     cityToCountry = '<?php echo json_encode($countriesJs);?>';
 
     cityToCountry = JSON.parse(cityToCountry);
     var userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     userCity = userTimeZone.split('/')[1];
-    userCountry = cityToCountry[userCity];
+    userCountry = cityToCountry[userCity] || 'Philippines'; // Default to Philippines if not found
+    console.log('🌍 User Country:', userCountry);
 
     var append_categories = '';
 
-    var completedorsersref = database.collection('restaurant_orders').where("author.id", "==", user_uuid).orderBy('createdAt', 'desc');
+    // Since Laravel user ID (8) doesn't match Firebase Auth UID, query by email instead
+    var completedorsersref = database.collection('restaurant_orders').where("author.email", "==", user_email).orderBy('createdAt', 'desc');
+    console.log('🔍 Orders query reference created (using email):', user_email);
+
+    // Debug: Test Firebase connection by fetching one order
+    database.collection('restaurant_orders').limit(1).get().then(function (snapshot) {
+        if (snapshot.docs.length > 0) {
+            console.log('✅ Firebase connection successful!');
+            var sampleOrder = snapshot.docs[0].data();
+            console.log('📦 Sample order structure:', sampleOrder);
+            if (sampleOrder.author) {
+                console.log('👤 Sample author structure:', sampleOrder.author);
+                console.log('🆔 Sample author.id:', sampleOrder.author.id);
+            }
+        } else {
+            console.warn('⚠️ No orders found in database at all');
+        }
+    }).catch(function (error) {
+        console.error('❌ Firebase connection error:', error);
+    });
     var deliveryCharge = 0;
     var currentCurrency = '';
     var currencyAtRight = false;
@@ -156,7 +201,7 @@
                 decimal_degits = currencyData.decimal_degits;
             }
         }
-    }).catch(function(error) {
+    }).catch(function (error) {
         console.error('Error loading currency:', error);
     });
 
@@ -170,7 +215,7 @@
             deliveryCharge = deliveryChargeData.amount;
             $("#deliveryChargeMain").val(deliveryCharge);
         }
-    }).catch(function(error) {
+    }).catch(function (error) {
         console.error('Error loading delivery charge:', error);
     });
     var taxSetting = [];
@@ -192,7 +237,7 @@
 
             })
         }
-    }).catch(function(error) {
+    }).catch(function (error) {
         console.error('Error loading tax settings:', error);
     });
 
@@ -203,7 +248,7 @@
             var placeHolderImage = snapshots.data();
             place_holder_image = placeHolderImage.image;
         }
-    }).catch(function(error) {
+    }).catch(function (error) {
         console.error('Error loading placeholder image:', error);
     });
 
@@ -248,10 +293,10 @@
             var restaurant_location = jQuery(".restlocation_" + order_id).val();
             var restaurant_image = jQuery(".restphoto_" + order_id).val();
             var delivery_option = '<?php if (Session::get('takeawayOption') == "true") {
-                echo $delivery_option = "takeaway";
-            } else {
-                echo $delivery_option = "delivery";
-            } ?>';
+    echo $delivery_option = "takeaway";
+} else {
+    echo $delivery_option = "delivery";
+} ?>';
             var deliveryCharge = $("#deliveryChargeMain").val();
             $.ajax({
                 type: 'POST',
@@ -280,29 +325,60 @@
 
 
     async function getOrders() {
-        console.log('Loading orders...');
+        console.log('📦 Loading orders...');
+
+        // Try to fetch orders (already querying by email)
         completedorsersref.get().then(async function (completedorderSnapshots) {
-            console.log('Orders data received:', completedorderSnapshots);
+            console.log('✅ Orders data received:', completedorderSnapshots);
+            console.log('📊 Number of orders found by email:', completedorderSnapshots.docs.length);
+
+            if (completedorderSnapshots.docs.length === 0) {
+                console.warn('⚠️ No orders found for email:', user_email);
+                console.log('💡 Note: Laravel User ID (', user_uuid, ') != Firebase Auth UID');
+            } else {
+                console.log('📋 Order IDs:', completedorderSnapshots.docs.map(doc => doc.id));
+            }
+
             completed_orders = document.getElementById('completed_orders');
             pending_orders = document.getElementById('pending_orders');
             rejected_orders = document.getElementById('rejected_orders');
             completed_orders.innerHTML = '';
             pending_orders.innerHTML = '';
             rejected_orders.innerHTML = '';
+
             completedOrderHtml = buildHTMLCompletedOrders(completedorderSnapshots);
             pendingOrderHtml = buildHTMLPendingOrders(completedorderSnapshots);
             rejectedOrdersHtml = buildHTMLRejectedOrders(completedorderSnapshots);
-            completed_orders.innerHTML = completedOrderHtml;
-            pending_orders.innerHTML = pendingOrderHtml;
-            rejected_orders.innerHTML = rejectedOrdersHtml;
-        }).catch(function(error) {
-            console.error('Error loading orders:', error);
+
+            console.log('📝 Completed orders HTML length:', completedOrderHtml.length);
+            console.log('📝 Pending orders HTML length:', pendingOrderHtml.length);
+            console.log('📝 Rejected orders HTML length:', rejectedOrdersHtml.length);
+
+            if (!completedOrderHtml && !pendingOrderHtml && !rejectedOrdersHtml) {
+                console.warn('⚠️ All HTML outputs are empty. Check order statuses in database.');
+                completed_orders.innerHTML = '<div class="p-3 text-center"><p>No completed orders found.</p></div>';
+                pending_orders.innerHTML = '<div class="p-3 text-center"><p>No pending orders found.</p></div>';
+                rejected_orders.innerHTML = '<div class="p-3 text-center"><p>No cancelled orders found.</p></div>';
+            } else {
+                completed_orders.innerHTML = completedOrderHtml || '<div class="p-3 text-center"><p>No completed orders found.</p></div>';
+                pending_orders.innerHTML = pendingOrderHtml || '<div class="p-3 text-center"><p>No pending orders found.</p></div>';
+                rejected_orders.innerHTML = rejectedOrdersHtml || '<div class="p-3 text-center"><p>No cancelled orders found.</p></div>';
+            }
+        }).catch(function (error) {
+            console.error('❌ Error loading orders:', error);
+            console.error('Error details:', error.message, error.code);
+
+            // Show error message to user
+            var errorHtml = '<div class="p-3 text-center"><div class="alert alert-danger">Error loading orders. Please refresh the page or contact support.</div></div>';
+            document.getElementById('completed_orders').innerHTML = errorHtml;
+            document.getElementById('pending_orders').innerHTML = errorHtml;
+            document.getElementById('rejected_orders').innerHTML = errorHtml;
         });
     }
 
 
     function buildHTMLCompletedOrders(completedorderSnapshots) {
-
+        console.log('🔨 Building completed orders HTML...');
         var html = '';
 
         var alldata = [];
@@ -317,6 +393,12 @@
 
         });
 
+        console.log('📊 Total orders to process:', alldata.length);
+        var statusCounts = {};
+        alldata.forEach(order => {
+            statusCounts[order.status] = (statusCounts[order.status] || 0) + 1;
+        });
+        console.log('📊 Order status breakdown:', statusCounts);
 
         alldata.forEach((listval) => {
 
@@ -328,11 +410,11 @@
 
                 var order_id = val.id;
 
-                var view_details = "{{ route('completed_order',':id')}}";
+                var view_details = "{{ route('completed_order', ':id')}}";
 
                 view_details = view_details.replace(':id', 'id=' + order_id);
 
-                var orderDetails = "{{ route('orderDetails',':id')}}";
+                var orderDetails = "{{ route('orderDetails', ':id')}}";
 
                 orderDetails = orderDetails.replace(':id', 'id=' + order_id);
 
@@ -340,7 +422,7 @@
 
                 var view_checkout = "{{ route('checkout')}}";
 
-                var view_restaurant_details = "{{ route('restaurant',':id')}}";
+                var view_restaurant_details = "{{ route('restaurant', ':id')}}";
 
                 view_restaurant_details = view_restaurant_details.replace(':id', 'id=' + val.vendorID);
                 var orderRestaurantImage = '';
@@ -351,10 +433,10 @@
 
                     orderRestaurantImage = place_holder_image;
                 }
-                
+
                 var vendorTitle = (val.vendor && val.vendor.title) ? val.vendor.title : 'Restaurant';
                 var vendorLocation = (val.vendor && val.vendor.location) ? val.vendor.location : '';
-                
+
                 html = html + '<div class="pb-3"><div class="p-3 rounded shadow-sm bg-white"><div class="d-flex border-bottom pb-3 m-d-flex"><div class="text-muted mr-3"><img alt="#" src="' + orderRestaurantImage + '" class="img-fluid order_img rounded"></div><div><p class="mb-0 font-weight-bold"><a href="' + view_restaurant_details + '" class="text-dark">' + vendorTitle + '</a></p><p class="mb-0"><span class="fa fa-map-marker"></span> ' + vendorLocation + '</p><p>ORDER ' + val.id + '</p><p class="mb-0 small view-det"><a href="' + view_details + '">View Details</a></p></div><div class="ml-auto ord-com-btn"><p class="bg-success text-white py-1 px-2 rounded small mb-1">' + val.status + '</p><p class="small font-weight-bold text-center"><i class="feather-clock"></i> ' + val.createdAt.toDate().toDateString() + '</p></div></div><div class="d-flex pt-3 m-d-flex"><div class="small">';
 
                 var price = 0;
@@ -523,13 +605,14 @@
 
         });
 
-
+        console.log('✅ Completed orders HTML built. Character count:', html.length);
         return html;
 
     }
 
 
     function buildHTMLPendingOrders(completedorderSnapshots) {
+        console.log('🔨 Building pending orders HTML...');
 
         var html = '';
 
@@ -553,7 +636,7 @@
 
             var order_id = val.id;
 
-            var view_details = "{{ route('pending_order',':id')}}";
+            var view_details = "{{ route('pending_order', ':id')}}";
 
             view_details = view_details.replace(':id', 'id=' + order_id);
 
@@ -561,7 +644,7 @@
 
             var view_contact = "{{ route('contact_us')}}";
 
-            var view_restaurant_details = "{{ route('restaurant',':id')}}";
+            var view_restaurant_details = "{{ route('restaurant', ':id')}}";
 
             view_restaurant_details = view_restaurant_details.replace(':id', 'id=' + val.vendorID);
 
@@ -574,7 +657,7 @@
                 } else {
                     orderRestaurantImage = place_holder_image;
                 }
-                
+
                 var vendorTitle = (val.vendor && val.vendor.title) ? val.vendor.title : 'Restaurant';
                 var vendorLocation = (val.vendor && val.vendor.location) ? val.vendor.location : '';
 
@@ -749,14 +832,14 @@
 
         });
 
-
+        console.log('✅ Pending orders HTML built. Character count:', html.length);
         return html;
 
     }
 
 
     function buildHTMLRejectedOrders(completedorderSnapshots) {
-
+        console.log('🔨 Building rejected orders HTML...');
         var html = '';
 
         var alldata = [];
@@ -778,7 +861,7 @@
 
             var order_id = val.id;
 
-            var view_details = "{{ route('cancelled_order',':id')}}";
+            var view_details = "{{ route('cancelled_order', ':id')}}";
 
             view_details = view_details.replace(':id', 'id=' + order_id);
 
@@ -786,7 +869,7 @@
 
             var view_checkout = "{{ route('checkout')}}";
 
-            var view_restaurant_details = "{{ route('restaurant',':id')}}";
+            var view_restaurant_details = "{{ route('restaurant', ':id')}}";
 
             view_restaurant_details = view_restaurant_details.replace(':id', 'id=' + val.vendorID);
 
@@ -797,7 +880,7 @@
                 } else {
                     orderRestaurantImage = place_holder_image;
                 }
-                
+
                 var vendorTitle = (val.vendor && val.vendor.title) ? val.vendor.title : 'Restaurant';
                 var vendorLocation = (val.vendor && val.vendor.location) ? val.vendor.location : '';
 
@@ -968,7 +1051,7 @@
 
         });
 
-
+        console.log('✅ Rejected orders HTML built. Character count:', html.length);
         return html;
 
     }

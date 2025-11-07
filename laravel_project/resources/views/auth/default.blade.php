@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<meta name="description" content="FOODIE">
-<meta name="author" content="FOODIE">
+<meta name="description" content="<?php echo @$_COOKIE['application_name']; ?>">
+<meta name="author" content="<?php echo @$_COOKIE['application_name']; ?>">
 <meta name="csrf-token" content="{{ csrf_token() }}" />
-<link rel="icon" type="image/png" href="{{asset('img/fav.png')}}">
-<title>{{trans('lang.foodie_online_food_os')}}</title>
+<link rel="icon" type="image/png" href="<?php echo str_replace('images/','images%2F',@$_COOKIE['favicon']); ?>">
+<title><?php echo @$_COOKIE['meta_title']; ?></title>
 
 <link rel="stylesheet" type="text/css" href="{{asset('vendor/slick/slick.min.css')}}" />
 <link rel="stylesheet" type="text/css" href="{{asset('vendor/slick/slick-theme.min.css')}}" />

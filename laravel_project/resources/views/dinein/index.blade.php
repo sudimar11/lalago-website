@@ -191,7 +191,7 @@
 
 
         if(RestaurantNearBy){
-            nearestRestauantRefnew=geoFirestore.collection('vendors').where("enabledDiveInFuture","==",true).near({ center: new firebase.firestore.GeoPoint(address_lat, address_lng), radius: RestaurantNearBy});
+            nearestRestauantRefnew=geoFirestore.collection('vendors').where("enabledDiveInFuture","==",true).near({ center: new window.firebase.firestore.GeoPoint(address_lat, address_lng), radius: RestaurantNearBy});
         }else{
             nearestRestauantRefnew=geoFirestore.collection('vendors').where("enabledDiveInFuture","==",true);
         }

@@ -357,15 +357,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
 <script src="{{ asset('js/crypto-js.js') }}"></script>
 <script src="{{ asset('js/jquery.cookie.js') }}"></script>
-<script src="{{ asset('js/jquery.validate.js') }}"></script>
-<script src="{{ asset('js/firestore-wrapper.js') }}"></script>
-<script src="{{ asset('js/app-check-test.js') }}"></script>
 
 <!-- ✅ Firebase Initialization Block -->
 <!-- 1️⃣ Set debug token early -->
 <script>
-  self.FIREBASE_APPCHECK_DEBUG_TOKEN = "{{ env('FIREBASE_APPCHECK_DEBUG_TOKEN') }}";
-  console.log("🔍 Debug Token Set (before Firebase):", self.FIREBASE_APPCHECK_DEBUG_TOKEN);
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = "{{ env('FIREBASE_APPCHECK_DEBUG_TOKEN') }}";
+    console.log("🔍 Debug Token Set (before Firebase):", self.FIREBASE_APPCHECK_DEBUG_TOKEN);
 </script>
 
 <!-- 2️⃣ Firebase SDKs -->
@@ -376,50 +373,264 @@
 <script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-database.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app-check.js"></script>
 
-<!-- 3️⃣ Your initialization -->
+<!-- 3️⃣ Firebase initialization -->
 <script>
-  console.log("🚀 Initializing Firebase...");
-  
-  // Check if Firebase is already initialized
-  if (!firebase.apps.length) {
-    var firebaseConfig = {
-      apiKey: "{{ env('FIREBASE_APIKEY') }}",
-      authDomain: "{{ env('FIREBASE_AUTH_DOMAIN') }}",
-      databaseURL: "{{ env('FIREBASE_DATABASE_URL') }}",
-      projectId: "{{ env('FIREBASE_PROJECT_ID') }}",
-      storageBucket: "{{ env('FIREBASE_STORAGE_BUCKET') }}",
-      messagingSenderId: "{{ env('FIREBASE_MESSAGING_SENDER_ID') }}",
-      appId: "{{ env('FIREBASE_APP_ID') }}",
-      measurementId: "{{ env('FIREBASE_MEASUREMENT_ID') }}"
-    };
-    
-    firebase.initializeApp(firebaseConfig);
-    console.log("✅ Firebase initialized successfully.");
-    
-    // Activate App Check only if Firebase was just initialized here
-    try {
-      const appCheck = firebase.appCheck();
-      appCheck.activate("{{ env('FIREBASE_RECAPTCHA_SITE_KEY') }}", true);
-      console.log("🔐 Firebase App Check activated.");
-    } catch (error) {
-      console.warn("⚠️ App Check not activated:", error);
+    console.log("🚀 🚀 🚀 FIREBASE INITIALIZATION STARTING 🚀 🚀 🚀");
+    console.log("Current timestamp:", new Date().toISOString());
+
+    // Check if Firebase is already initialized
+    if (!firebase.apps.length) {
+        var firebaseConfig = {
+            apiKey: "{{ env('FIREBASE_APIKEY') }}",
+            authDomain: "{{ env('FIREBASE_AUTH_DOMAIN') }}",
+            databaseURL: "{{ env('FIREBASE_DATABASE_URL') }}",
+            projectId: "{{ env('FIREBASE_PROJECT_ID') }}",
+            storageBucket: "{{ env('FIREBASE_STORAGE_BUCKET') }}",
+            messagingSenderId: "{{ env('FIREBASE_MESSAGING_SENDER_ID') }}",
+            appId: "{{ env('FIREBASE_APP_ID') }}",
+            measurementId: "{{ env('FIREBASE_MEASUREMENT_ID') }}"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        console.log("✅ Firebase initialized successfully.");
+
+        // Set Firebase Auth persistence to LOCAL (keeps user logged in across browser sessions)
+        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+            .then(() => {
+                console.log("✅ Firebase Auth persistence set to LOCAL");
+            })
+            .catch((error) => {
+                console.error("❌ Error setting auth persistence:", error);
+            });
+
+        // CRITICAL: Capture GeoPoint and Timestamp BEFORE making global assignments
+        // Firebase v8 SDK has these as static properties on firebase.firestore
+        console.log("🔍 Checking for GeoPoint before global assignment:", typeof firebase.firestore.GeoPoint);
+
+        // Try to capture GeoPoint from firebase namespace
+        var FirebaseGeoPoint = null;
+        var FirebaseTimestamp = null;
+
+        // In Firebase SDK v8, GeoPoint should be at firebase.firestore.GeoPoint
+        // But it might not be enumerable, so let's try to access it directly
+        try {
+            if (firebase.firestore && firebase.firestore.GeoPoint) {
+                FirebaseGeoPoint = firebase.firestore.GeoPoint;
+                console.log("✅ Captured firebase.firestore.GeoPoint");
+            } else {
+                console.warn("⚠️ firebase.firestore.GeoPoint not found - checking alternative locations");
+
+                // Try creating a firestore instance and checking its constructor
+                const tempDb = firebase.firestore();
+                if (tempDb && tempDb.constructor && tempDb.constructor.GeoPoint) {
+                    FirebaseGeoPoint = tempDb.constructor.GeoPoint;
+                    console.log("✅ Found GeoPoint on Firestore instance constructor");
+                }
+            }
+
+            if (firebase.firestore && firebase.firestore.Timestamp) {
+                FirebaseTimestamp = firebase.firestore.Timestamp;
+                console.log("✅ Captured firebase.firestore.Timestamp");
+            }
+        } catch (e) {
+            console.error("❌ Error capturing GeoPoint/Timestamp:", e);
+        }
+
+        // Make Firebase globally accessible
+        window.firebase = firebase;
+        window.database = firebase.firestore();
+
+        // Explicitly set GeoPoint and Timestamp on window.firebase.firestore if we captured them
+        if (FirebaseGeoPoint && window.firebase.firestore) {
+            window.firebase.firestore.GeoPoint = FirebaseGeoPoint;
+            console.log("✅ Explicitly set window.firebase.firestore.GeoPoint");
+        } else {
+            console.error("❌ Failed to set window.firebase.firestore.GeoPoint - GeoPoint not found!");
+            console.error("🔧 Creating manual GeoPoint implementation as fallback");
+
+            // Manual GeoPoint implementation for Firebase
+            // This matches the Firebase GeoPoint structure
+            window.firebase.firestore.GeoPoint = class GeoPoint {
+                constructor(latitude, longitude) {
+                    if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+                        throw new Error('GeoPoint: latitude and longitude must be numbers');
+                    }
+                    if (latitude < -90 || latitude > 90) {
+                        throw new Error('GeoPoint: latitude must be between -90 and 90');
+                    }
+                    if (longitude < -180 || longitude > 180) {
+                        throw new Error('GeoPoint: longitude must be between -180 and 180');
+                    }
+                    this._latitude = latitude;
+                    this._longitude = longitude;
+                }
+
+                get latitude() {
+                    return this._latitude;
+                }
+
+                get longitude() {
+                    return this._longitude;
+                }
+
+                isEqual(other) {
+                    return other instanceof GeoPoint &&
+                        this.latitude === other.latitude &&
+                        this.longitude === other.longitude;
+                }
+
+                toJSON() {
+                    return { latitude: this._latitude, longitude: this._longitude };
+                }
+            };
+
+            console.log("✅ Manual GeoPoint class created as fallback");
+        }
+
+        if (FirebaseTimestamp && window.firebase.firestore) {
+            window.firebase.firestore.Timestamp = FirebaseTimestamp;
+            console.log("✅ Explicitly set window.firebase.firestore.Timestamp");
+        }
+
+        console.log("✅ Global firebase and database objects set");
+        console.log("📝 Note: App Check will be initialized by jquery.validate.js");
+    } else {
+        console.log("🔥 Firebase already initialized, skipping initialization and App Check activation.");
+        // Still make sure globals are set
+        window.firebase = firebase;
+        if (!window.database) {
+            window.database = firebase.firestore();
+        }
     }
-  } else {
-    console.log("🔥 Firebase already initialized, skipping initialization and App Check activation.");
-  }
+
+    // ALWAYS ensure GeoPoint exists - create it if needed
+    console.log("🔧 Final check: Ensuring GeoPoint is available");
+    console.log("  - window.firebase.firestore.GeoPoint exists?", !!window.firebase.firestore.GeoPoint);
+
+    if (!window.firebase.firestore.GeoPoint) {
+        console.warn("⚠️ GeoPoint still not found after initialization - creating manual implementation");
+
+        window.firebase.firestore.GeoPoint = class GeoPoint {
+            constructor(latitude, longitude) {
+                if (typeof latitude !== 'number' || typeof longitude !== 'number') {
+                    throw new Error('GeoPoint: latitude and longitude must be numbers');
+                }
+                if (latitude < -90 || latitude > 90) {
+                    throw new Error('GeoPoint: latitude must be between -90 and 90');
+                }
+                if (longitude < -180 || longitude > 180) {
+                    throw new Error('GeoPoint: longitude must be between -180 and 180');
+                }
+                this._latitude = latitude;
+                this._longitude = longitude;
+            }
+
+            get latitude() {
+                return this._latitude;
+            }
+
+            get longitude() {
+                return this._longitude;
+            }
+
+            isEqual(other) {
+                return other instanceof GeoPoint &&
+                    this.latitude === other.latitude &&
+                    this.longitude === other.longitude;
+            }
+
+            toJSON() {
+                return { latitude: this._latitude, longitude: this._longitude };
+            }
+        };
+
+        console.log("✅✅✅ Manual GeoPoint class FORCEFULLY created");
+        console.log("✅✅✅ You should see no more GeoPoint errors");
+    } else {
+        console.log("✅ GeoPoint already exists, no need to create manual implementation");
+    }
+
+    // 🔐 Firebase Auth State Listener - Auto-restore session from Firebase
+    firebase.auth().onAuthStateChanged(function (user) {
+        if (user) {
+            console.log("🔐 Firebase user is logged in:", user.email);
+
+            // Check if Laravel session exists
+            var hasLaravelSession = {{ session('logged_in') ? 'true' : 'false' }};
+
+            if (!hasLaravelSession) {
+                console.log("🔄 Laravel session not found, restoring from Firebase...");
+
+                // Get user data from Firestore
+                database.collection("users")
+                    .where("email", "==", user.email)
+                    .where('active', '==', true)
+                    .get()
+                    .then(function (snapshots) {
+                        if (snapshots.docs.length > 0) {
+                            var userData = snapshots.docs[0].data();
+
+                            if (userData.role === "customer") {
+                                console.log("✅ Customer user found, syncing session...");
+
+                                // Sync to Laravel session via AJAX
+                                $.ajax({
+                                    type: 'POST',
+                                    url: "{{ route('setToken') }}",
+                                    data: {
+                                        id: user.uid,
+                                        userId: userData.id,
+                                        email: user.email,
+                                        password: '',
+                                        firstName: userData.firstName,
+                                        lastName: userData.lastName,
+                                        profilePicture: userData.profilePictureURL
+                                    },
+                                    headers: {
+                                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                                    },
+                                    success: function (data) {
+                                        if (data.access) {
+                                            console.log("✅ Session restored from Firebase auth!");
+                                            // Reload page to update navigation
+                                            location.reload();
+                                        }
+                                    },
+                                    error: function (xhr) {
+                                        console.error("❌ Failed to restore session:", xhr.responseText);
+                                    }
+                                });
+                            }
+                        }
+                    })
+                    .catch(function (error) {
+                        console.error("❌ Error fetching user data:", error);
+                    });
+            } else {
+                console.log("✅ Laravel session already exists, no sync needed");
+            }
+        } else {
+            console.log("🔓 No Firebase user logged in");
+        }
+    });
 </script>
+
+<!-- 4️⃣ Firebase-dependent scripts (loaded AFTER Firebase is initialized) -->
+<script src="{{ asset('js/jquery.validate.js') }}"></script>
+<script src="{{ asset('js/firestore-wrapper.js') }}"></script>
+<script src="{{ asset('js/app-check-test.js') }}"></script>
 
 <script type="text/javascript">
 
     <?php 
-    $id = null; 
-    $auth_id = Auth::id();
-    if ($auth_id) {
-        $currentUser = \App\Models\user::select('id')->where('id', $auth_id)->first();
-        if ($currentUser) {
-            $id = $currentUser->id;
-        }
+    $id = null;
+$auth_id = Auth::id();
+if ($auth_id) {
+    $currentUser = \App\Models\user::select('id')->where('id', $auth_id)->first();
+    if ($currentUser) {
+        $id = $currentUser->id;
     }
+}
     ?>
 
     var cuser_id = '<?php echo $id; ?>';
@@ -446,8 +657,8 @@
 
     var address_country = getCookie('address_country');
 
-
-    var database = firebase.firestore();
+    // Note: database is set globally in the Firebase initialization block above
+    // It's available as window.database
 
     var googleMapKey = '';
 
@@ -543,9 +754,83 @@
             console.error('💥 Failed to load Google Maps:', error);
         });
 
-    function initialize() {
+    // Function to load user's default address if logged in
+    async function loadUserDefaultAddress() {
+        // Check if user is logged in
+        var user_email = "{{ session('email') }}";
+        
+        if (!user_email) {
+            // No user logged in, use cookie address
+            console.log('No user logged in, using cookie address');
+            return false;
+        }
 
-        if (address_name != '') {
+        try {
+            console.log('🔍 Loading default address for user:', user_email);
+            
+            // Query Firebase for user data
+            var userRef = database.collection('users').where('email', '==', user_email);
+            var userSnapshot = await userRef.get();
+
+            if (!userSnapshot.empty) {
+                var userData = userSnapshot.docs[0].data();
+                
+                // Check if user has shipping addresses
+                if (userData.hasOwnProperty('shippingAddress') && Array.isArray(userData.shippingAddress)) {
+                    var shippingAddresses = userData.shippingAddress;
+                    
+                    // Find the default address
+                    var defaultAddress = shippingAddresses.find(addr => addr.isDefault === true);
+                    
+                    if (defaultAddress) {
+                        // Build full address string
+                        var fullAddress = '';
+                        if (defaultAddress.address) fullAddress += defaultAddress.address;
+                        if (defaultAddress.locality) fullAddress += (fullAddress ? ', ' : '') + defaultAddress.locality;
+                        if (defaultAddress.landmark) fullAddress += (fullAddress ? ', ' : '') + defaultAddress.landmark;
+                        
+                        // Update the address field
+                        if (fullAddress && document.getElementById('user_locationnew')) {
+                            document.getElementById('user_locationnew').value = fullAddress;
+                            
+                            // Save to cookies for consistency
+                            if (defaultAddress.location && defaultAddress.location.latitude && defaultAddress.location.longitude) {
+                                setCookie('address_name', fullAddress, 365);
+                                setCookie('address_lat', defaultAddress.location.latitude, 365);
+                                setCookie('address_lng', defaultAddress.location.longitude, 365);
+                                
+                                // Update global variables
+                                address_name = fullAddress;
+                                address_lat = defaultAddress.location.latitude;
+                                address_lng = defaultAddress.location.longitude;
+                                
+                                console.log('✅ Default address loaded from user profile:', fullAddress);
+                                return true;
+                            }
+                        }
+                    } else {
+                        console.log('⚠️ No default address found for user');
+                    }
+                } else {
+                    console.log('⚠️ User has no shipping addresses');
+                }
+            } else {
+                console.log('⚠️ User not found in database');
+            }
+        } catch (error) {
+            console.error('❌ Error loading user default address:', error);
+        }
+        
+        return false;
+    }
+
+    async function initialize() {
+
+        // First, try to load user's default address (if logged in)
+        var addressLoaded = await loadUserDefaultAddress();
+        
+        // If no default address was loaded, use cookie
+        if (!addressLoaded && address_name != '') {
 
             document.getElementById('user_locationnew').value = address_name;
 
@@ -886,7 +1171,12 @@
 
         }
 
-        document.cookie = name + "=" + (value || "") + expires + "; path=/";
+        // Add security flags for production HTTPS
+        var isSecure = window.location.protocol === 'https:';
+        var secureFlag = isSecure ? '; Secure' : '';
+        var sameSite = '; SameSite=Lax';  // Allows cookies to work across same-site navigation
+
+        document.cookie = name + "=" + (value || "") + expires + "; path=/" + sameSite + secureFlag;
 
     }
 
@@ -913,35 +1203,51 @@
     var footerRef = database.collection('settings').doc('footerTemplate');
 
     footerRef.get().then(async function (snapshots) {
-        var footerData = snapshots.data();
-        if (footerData != undefined) {
-            if (footerData.footerTemplate && footerData.footerTemplate != "" && footerData.footerTemplate != undefined) {
-                $('.footerTemplate').html(footerData.footerTemplate);
+        console.log('🔍 [FOOTER] Footer template snapshot received:', snapshots);
+        if (snapshots && snapshots.exists) {
+            console.log('✅ [FOOTER] Footer snapshot exists, calling .data()');
+            var footerData = snapshots.data();
+            console.log('✅ [FOOTER] Footer data loaded:', footerData);
+            if (footerData != undefined) {
+                if (footerData.footerTemplate && footerData.footerTemplate != "" && footerData.footerTemplate != undefined) {
+                    $('.footerTemplate').html(footerData.footerTemplate);
+                }
             }
         }
+    }).catch(function (error) {
+        console.error('❌ [FOOTER] Error loading footer template:', error);
     });
 
     var langcount = 0;
     var languages_list = database.collection('settings').doc('languages');
     languages_list.get().then(async function (snapshotslang) {
-        snapshotslang = snapshotslang.data();
-        if (snapshotslang != undefined) {
-            snapshotslang = snapshotslang.list;
-            languages_list_main = snapshotslang;
-            snapshotslang.forEach((data) => {
-                if (data.isActive == true) {
-                    langcount++;
-                    $('#language_dropdown').append($("<option></option>").attr("value", data.slug).text(data.title));
+        console.log('🔍 [FOOTER] Languages snapshot received:', snapshotslang);
+        if (snapshotslang && snapshotslang.exists) {
+            console.log('✅ [FOOTER] Languages snapshot exists, calling .data()');
+            snapshotslang = snapshotslang.data();
+            console.log('✅ [FOOTER] Languages data loaded:', snapshotslang);
+            if (snapshotslang != undefined) {
+                snapshotslang = snapshotslang.list;
+                languages_list_main = snapshotslang;
+                snapshotslang.forEach((data) => {
+                    if (data.isActive == true) {
+                        langcount++;
+                        $('#language_dropdown').append($("<option></option>").attr("value", data.slug).text(data.title));
+                    }
+                });
+                if (langcount > 1) {
+                    $("#language_dropdown_box").css('visibility', 'visible');
                 }
-            });
-            if (langcount > 1) {
-                $("#language_dropdown_box").css('visibility', 'visible');
-            }
-            <?php if (session()->get('locale')) { ?>
-            $("#language_dropdown").val("<?php    echo session()->get('locale'); ?>");
-            <?php } ?>
+                <?php if (session()->get('locale')) { ?>
+                $("#language_dropdown").val("<?php    echo session()->get('locale'); ?>");
+                <?php } ?>
 
+            }
+        } else {
+            console.warn('⚠️ [FOOTER] Languages data not found');
         }
+    }).catch(function (error) {
+        console.error('❌ [FOOTER] Error loading languages:', error);
     });
 
     var url = "{{ route('changeLang') }}";
@@ -986,32 +1292,57 @@ if ($auth_id) {
     var refDineInRestaurant = database.collection('settings').doc("DineinForRestaurant");
 
     refDineInRestaurant.get().then(async function (snapshotsDinein) {
-
-        var enableddineinRestaurant = snapshotsDinein.data();
-        dine_in_enable = enableddineinRestaurant.isEnabled;
-        if (dine_in_enable == true) {
-            $(".dine_in_menu").show();
-            $(".dine_in_menu").attr('style', 'display: block !important');
+        console.log('🔍 [FOOTER] Dinein restaurant snapshot received:', snapshotsDinein);
+        if (snapshotsDinein && snapshotsDinein.exists) {
+            console.log('✅ [FOOTER] Dinein snapshot exists, calling .data()');
+            var enableddineinRestaurant = snapshotsDinein.data();
+            console.log('✅ [FOOTER] Dinein data loaded:', enableddineinRestaurant);
+            dine_in_enable = enableddineinRestaurant.isEnabled;
+            if (dine_in_enable == true) {
+                $(".dine_in_menu").show();
+                $(".dine_in_menu").attr('style', 'display: block !important');
+            }
+        } else {
+            console.warn('⚠️ [FOOTER] Dinein restaurant data not found');
         }
+    }).catch(function (error) {
+        console.error('❌ [FOOTER] Error loading dinein restaurant:', error);
     });
 
     var placeholderImageHeader = '';
     var googleMapKey = '';
     var googleMapKeySettingHeader = database.collection('settings').doc("googleMapKey");
     googleMapKeySettingHeader.get().then(async function (googleMapKeySnapshotsHeader) {
-        var placeholderImageHeaderData = googleMapKeySnapshotsHeader.data();
-        placeholderImageHeader = placeholderImageHeaderData.placeHolderImage;
-        googleMapKey = placeholderImageHeaderData.key;
-
-        //setCookie('googleApiKey', googleMapKey, 365);
+        console.log('🔍 [FOOTER] Google Map Key snapshot received:', googleMapKeySnapshotsHeader);
+        if (googleMapKeySnapshotsHeader && googleMapKeySnapshotsHeader.exists) {
+            console.log('✅ [FOOTER] Google Map Key snapshot exists, calling .data()');
+            var placeholderImageHeaderData = googleMapKeySnapshotsHeader.data();
+            console.log('✅ [FOOTER] Google Map Key data loaded:', placeholderImageHeaderData);
+            placeholderImageHeader = placeholderImageHeaderData.placeHolderImage;
+            googleMapKey = placeholderImageHeaderData.key;
+            //setCookie('googleApiKey', googleMapKey, 365);
+        } else {
+            console.warn('⚠️ [FOOTER] Google Map Key data not found');
+        }
+    }).catch(function (error) {
+        console.error('❌ [FOOTER] Error loading Google Map Key:', error);
     });
 
 
     var placeholderImage = '';
     var placeholder = database.collection('settings').doc('placeHolderImage');
     placeholder.get().then(async function (snapshotsimage) {
-        var placeholderImageData = snapshotsimage.data();
-        placeholderImage = placeholderImageData.image;
+        console.log('🔍 [FOOTER] Placeholder image snapshot received:', snapshotsimage);
+        if (snapshotsimage && snapshotsimage.exists) {
+            console.log('✅ [FOOTER] Placeholder image snapshot exists, calling .data()');
+            var placeholderImageData = snapshotsimage.data();
+            console.log('✅ [FOOTER] Placeholder image data loaded:', placeholderImageData);
+            placeholderImage = placeholderImageData.image;
+        } else {
+            console.warn('⚠️ [FOOTER] Placeholder image data not found');
+        }
+    }).catch(function (error) {
+        console.error('❌ [FOOTER] Error loading placeholder image:', error);
     });
 
     var user_email = "<?php echo $user_email;  ?>";
@@ -1030,46 +1361,65 @@ if ($auth_id) {
 
         if (user_ref != '') {
 
-
+            console.log('🔍 [FOOTER] Loading user profile...');
             user_ref.get().then(async function (profileSnapshots) {
 
+                console.log('🔍 [FOOTER] User profile snapshots received:', profileSnapshots);
+                if (profileSnapshots && !profileSnapshots.empty && profileSnapshots.docs[0]) {
+                    console.log('✅ [FOOTER] User profile snapshot exists, calling .data()');
+                    var profile_user = profileSnapshots.docs[0].data();
+                    console.log('✅ [FOOTER] User profile data loaded:', profile_user);
 
-                var profile_user = profileSnapshots.docs[0].data();
+                    var profile_name = profile_user.firstName + " " + profile_user.lastName;
 
 
-                var profile_name = profile_user.firstName + " " + profile_user.lastName;
+                    if (profile_user.profilePictureURL != '') {
 
 
-                if (profile_user.profilePictureURL != '') {
+                        $("#dropdownMenuButton").append('<img alt="#" src="' + profile_user.profilePictureURL + '" class="img-fluid rounded-circle header-user mr-2 header-user">Hi ' + profile_user.firstName);
 
 
-                    $("#dropdownMenuButton").append('<img alt="#" src="' + profile_user.profilePictureURL + '" class="img-fluid rounded-circle header-user mr-2 header-user">Hi ' + profile_user.firstName);
+                    } else {
 
+
+                        $("#dropdownMenuButton").append('<img alt="#" src="' + placeholderImage + '" class="img-fluid rounded-circle header-user mr-2 header-user">Hi ' + profile_user.firstName);
+
+
+                    }
+
+
+                    $("#user_location").html(profile_user.shippingAddress.city);
 
                 } else {
-
-
-                    $("#dropdownMenuButton").append('<img alt="#" src="' + placeholderImage + '" class="img-fluid rounded-circle header-user mr-2 header-user">Hi ' + profile_user.firstName);
-
-
+                    console.warn('⚠️ [FOOTER] User profile data not found or empty');
                 }
 
-
-                $("#user_location").html(profile_user.shippingAddress.city);
-
-
+            }).catch(function (error) {
+                console.error('❌ [FOOTER] Error loading user profile:', error);
             })
 
 
         }
 
         if (referral_ref) {
+            console.log('🔍 [FOOTER] Loading referral data...');
             referral_ref.get().then(async function (refSnapshot) {
-                var referral_data = refSnapshot.data();
-                if (referral_data != undefined && referral_data.referralCode != null && referral_data.referralCode != undefined) {
-                    $(".referral_code").html("<b>{{trans('lang.your_referral_code')}} : " + referral_data.referralCode + "</b>");
+                console.log('🔍 [FOOTER] Referral snapshot received:', refSnapshot);
+                if (refSnapshot && refSnapshot.exists) {
+                    console.log('✅ [FOOTER] Referral snapshot exists, calling .data()');
+                    var referral_data = refSnapshot.data();
+                    console.log('✅ [FOOTER] Referral data loaded:', referral_data);
+                    if (referral_data != undefined && referral_data.referralCode != null && referral_data.referralCode != undefined) {
+                        $(".referral_code").html("<b>{{trans('lang.your_referral_code')}} : " + referral_data.referralCode + "</b>");
+                    }
+                } else {
+                    console.warn('⚠️ [FOOTER] Referral snapshot does not exist');
                 }
+            }).catch(function (error) {
+                console.error('❌ [FOOTER] Error loading referral data:', error);
             })
+        } else {
+            console.log('ℹ️ [FOOTER] No referral_ref found');
         }
 
     })
@@ -1154,7 +1504,7 @@ if ($auth_id) {
                 if (vendorRate.g.geopoint._longitude && vendorRate.g.geopoint._latitude) {
 
 
-                    coordinates = new firebase.firestore.GeoPoint(vendorRate.g.geopoint._latitude, vendorRate.g.geopoint._longitude);
+                    coordinates = new window.firebase.firestore.GeoPoint(vendorRate.g.geopoint._latitude, vendorRate.g.geopoint._longitude);
 
 
                     try {
@@ -1201,7 +1551,7 @@ if ($auth_id) {
 
 <script type="text/javascript" src="{{asset('https://static.cloudflareinsights.com/beacon.min.js')}}"></script>
 
-<?php if (Auth::user()) { ?>
+<?php if (session('logged_in')) { ?>
 
 <script type="text/javascript">
     var orderAcceptedSubject = '';
@@ -1222,9 +1572,12 @@ if ($auth_id) {
     var database = firebase.firestore();
 
     database.collection('dynamic_notification').get().then(async function (snapshot) {
+        console.log('🔍 [FOOTER] Dynamic notification snapshots received:', snapshot);
         if (snapshot.docs.length > 0) {
             snapshot.docs.map(async (listval) => {
+                console.log('🔍 [FOOTER] Processing dynamic notification, calling .data()');
                 val = listval.data();
+                console.log('✅ [FOOTER] Dynamic notification data loaded:', val);
 
                 if (val.type == "driver_accepted") {
 
@@ -1259,7 +1612,7 @@ if ($auth_id) {
                 }
             });
         }
-    }).catch(function(error) {
+    }).catch(function (error) {
         console.error('Error loading dynamic notifications:', error);
     });
     var route1 = '<?php    echo route('my_order'); ?>';
@@ -1355,7 +1708,7 @@ if ($auth_id) {
 
         }
 
-    }, function(error) {
+    }, function (error) {
         console.error('❌ Error listening to restaurant orders:', error);
         if (error.code === 'permission-denied') {
             console.warn('⚠️ Firebase permissions error. Check Firestore security rules.');
@@ -1425,7 +1778,7 @@ if ($auth_id) {
 
         }
 
-    }, function(error) {
+    }, function (error) {
         console.error('❌ Error listening to booked_table:', error);
         if (error.code === 'permission-denied') {
             console.warn('⚠️ Firebase permissions error. Add booked_table rule to Firestore.');
@@ -1440,7 +1793,11 @@ if ($auth_id) {
             date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
             expires = "; expires=" + date.toUTCString();
         }
-        document.cookie = name + "=" + (value || "") + expires + "; path=/";
+        // Add security flags for production HTTPS
+        var isSecure = window.location.protocol === 'https:';
+        var secureFlag = isSecure ? '; Secure' : '';
+        var sameSite = '; SameSite=Lax';  // Allows cookies to work across same-site navigation
+        document.cookie = name + "=" + (value || "") + expires + "; path=/" + sameSite + secureFlag;
     }
 
     function getCookie(name) {
@@ -1650,18 +2007,33 @@ if ($auth_id) {
     var refCurrency = database.collection('currencies').where('isActive', '==', true);
 
     refCurrency.get().then(async function (snapshots) {
-        var currencyData = snapshots.docs[0].data();
-        currentCurrency = currencyData.symbol;
-        currencyAtRight = currencyData.symbolAtRight;
+        console.log('🔍 [FOOTER] Currency snapshots received:', snapshots);
+        if (snapshots && !snapshots.empty && snapshots.docs[0]) {
+            console.log('✅ [FOOTER] Currency snapshot exists, calling .data()');
+            var currencyData = snapshots.docs[0].data();
+            console.log('✅ [FOOTER] Currency data loaded:', currencyData);
+            currentCurrency = currencyData.symbol;
+            currencyAtRight = currencyData.symbolAtRight;
 
-        if (currencyData.decimal_degits) {
-            decimal_degits = currencyData.decimal_degits;
+            if (currencyData.decimal_degits) {
+                decimal_degits = currencyData.decimal_degits;
+            }
+        } else {
+            console.warn('⚠️ [FOOTER] Currency data not found, using defaults');
+            currentCurrency = '$';
+            currencyAtRight = false;
+            decimal_degits = 2;
         }
+    }).catch(function (error) {
+        console.error('❌ [FOOTER] Error loading currency:', error);
+        currentCurrency = '$';
+        currencyAtRight = false;
+        decimal_degits = 2;
     });
 
     async function sendMailData(userEmail, userName, orderId, address, paymentMethod, products, couponCode, discount, specialDiscount, taxSetting, deliveryCharge, tipAmount) {
         console.log('📧 sendMailData called for:', userEmail);
-        
+
         try {
             await email_templates.get().then(async function (snapshots) {
                 if (snapshots.docs && snapshots.docs.length > 0 && snapshots.docs[0]) {
@@ -2355,8 +2727,13 @@ if ($auth_id) {
     }
 
     @keyframes payment-spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
     }
 
     .payment-processing-text {

@@ -1483,6 +1483,22 @@ margin-right: 13px !important;}
         flex: unset !important;
         max-width: 100%;
     }
+
+    /* Mobile Header Fixes */
+    .d-none > div {
+        flex-wrap: nowrap !important;
+        justify-content: space-between;
+    }
+
+    .mobile-logo img {
+        max-height: 40px !important;
+        width: auto !important;
+    }
+
+    .toggle.togglew {
+        flex-shrink: 0;
+        margin-right: 10px;
+    }
 }
 
 @media (max-width: 576px) {
@@ -1573,6 +1589,22 @@ margin-right: 13px !important;}
         width: 100% !important;
         flex: unset !important;
         max-width: 100%;
+    }
+
+    /* Mobile Header Fixes */
+    .d-none > div {
+        flex-wrap: nowrap !important;
+        justify-content: space-between;
+    }
+
+    .mobile-logo img {
+        max-height: 40px !important;
+        width: auto !important;
+    }
+
+    .toggle.togglew {
+        flex-shrink: 0;
+        margin-right: 10px;
     }
 }
 

@@ -123,7 +123,17 @@
                 var userDetails = userSnapshots.docs[0].data();
 
                 payment_method = '<?php echo $payment_method; ?>';
-                var createdDate = firebase.firestore.FieldValue.serverTimestamp();
+                var createdDate;
+                try {
+                    if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                        createdDate = firebase.firestore.FieldValue.serverTimestamp();
+                    } else {
+                        createdDate = new Date();
+                    }
+                } catch (error) {
+                    console.error('❌ Error setting createdDate:', error);
+                    createdDate = new Date();
+                }
                 var expiry = new Date();
 
                 expiry.setDate(expiry.getDate() + parseInt(order_json.expiryDay));

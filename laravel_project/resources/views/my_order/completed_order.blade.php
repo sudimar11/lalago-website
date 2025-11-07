@@ -764,7 +764,17 @@
 
                     var itemReviewDoc = docSnapshot.docs[0].data();
 
-                    var timeStamp = firebase.firestore.FieldValue.serverTimestamp();
+                    var timeStamp;
+                    try {
+                        if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                            timeStamp = firebase.firestore.FieldValue.serverTimestamp();
+                        } else {
+                            timeStamp = new Date();
+                        }
+                    } catch (error) {
+                        console.error('❌ Error setting timeStamp:', error);
+                        timeStamp = new Date();
+                    }
                     database.collection('foods_review').doc(itemReviewDoc.Id).update({
                         'comment': comment,
                         'photos': photos,
@@ -848,7 +858,17 @@
                 } else {
 
                     //create new review
-                    var timeStamp = firebase.firestore.FieldValue.serverTimestamp();
+                    var timeStamp;
+                    try {
+                        if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                            timeStamp = firebase.firestore.FieldValue.serverTimestamp();
+                        } else {
+                            timeStamp = new Date();
+                        }
+                    } catch (error) {
+                        console.error('❌ Error setting timeStamp:', error);
+                        timeStamp = new Date();
+                    }
                     database.collection('foods_review').doc(reviewId).set({
                         'CustomerId': CustomerId,
                         'Id': reviewId,

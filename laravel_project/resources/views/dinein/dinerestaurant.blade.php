@@ -737,7 +737,7 @@
         geocollection = geoFirestore.collection('vendors');
 
         const query = geocollection.near({
-            center: new firebase.firestore.GeoPoint(23.3970984, 70.6526456),
+            center: new window.firebase.firestore.GeoPoint(23.3970984, 70.6526456),
             radius: 200
         });
 
@@ -1702,7 +1702,17 @@
 
         var restaurantData = await vendorDetailsRef.get();
         var restaurantDetails = restaurantData.docs[0].data();
-        var createdAt = firebase.firestore.FieldValue.serverTimestamp();
+        var createdAt;
+        try {
+            if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                createdAt = firebase.firestore.FieldValue.serverTimestamp();
+            } else {
+                createdAt = new Date();
+            }
+        } catch (error) {
+            console.error('❌ Error setting createdAt:', error);
+            createdAt = new Date();
+        }
         var vendorID = restaurantDetails.id;
         var fullname = userDetails.firstName + ' ' + userDetails.lastName;
         database.collection('booked_table').doc(id).set({

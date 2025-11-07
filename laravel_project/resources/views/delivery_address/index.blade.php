@@ -173,8 +173,8 @@
 
     // Add logging and checks for Firestore queries
     var ref = null;
-    // Set user_email from Laravel
-    var user_email = "{{ Auth::user()->email }}";
+    // Set user_email from Laravel session
+    var user_email = "{{ session('email') }}";
     if (user_email) {
         console.log('Accessing collection: users, where email ==', user_email);
         ref = database.collection('users').where('email', '==', user_email);
@@ -268,7 +268,7 @@
 
                     html = html + '<div class="transactions-list-wrap mt-4 col-md-6"><div class="bg-white px-4 py-3 border rounded-lg mb-3 transactions-list-view shadow-sm"><div class="gold-members d-flex align-items-start transactions-list">';
 
-                    html = html + '<div class="media transactions-list-left"><div class="mr-3 font-weight-bold card-icon"><span><a href="javascript:void(0)" name="change-address" data-id="' + listval.id + '"><i class="feather-map-pin h2"></i></a></span></div>';
+                    html = html + '<div class="media transactions-list-left"><div class="mr-3 font-weight-bold card-icon"><span><a href="javascript:void(0)" name="change-address" data-id="' + listval.id + '" data-lat="' + data_lat + '" data-lng="' + data_lng + '"><i class="feather-map-pin h2"></i></a></span></div>';
                     html = html + '<a href="javascript:void(0)" name="change-address" data-id="' + listval.id + '" data-lat="' + data_lat + '" data-lng="' + data_lng + '"><div class="media-body"><h6 class="date">' + listval.address + "," + listval.locality + " " + listval.landmark + '</h6></a>';
 
                     html = html + '<button type="button" class="btn btn-info">' + listval.addressAs + '</button>' + defaultBtnHtml + '</div></div>';
@@ -442,11 +442,39 @@
         var data_lat = $(this).attr('data-lat');
         var data_lng = $(this).attr('data-lng');
 
+        // Store coordinates in cookies
         setCookie('address_lat', data_lat, 365);
         setCookie('address_lng', data_lng, 365);
         sessionStorage.setItem('addressId', id);
 
-        window.location.href = "{{route('checkout')}}";
+        // Get the full address details from Firestore and store in cookies
+        ref.get().then(async function (snapshots) {
+            if (!snapshots.empty) {
+                var userData = snapshots.docs[0].data();
+                var shippingAddress = userData.shippingAddress || [];
+
+                // Find the selected address
+                shippingAddress.forEach((listval) => {
+                    if (listval.id == id) {
+                        // Store all address details in cookies
+                        setCookie('selected_address', listval.address, 365);
+                        setCookie('selected_locality', listval.locality, 365);
+                        setCookie('selected_landmark', listval.landmark, 365);
+                        setCookie('selected_addressAs', listval.addressAs, 365);
+                    }
+                });
+
+                // Navigate to checkout after storing data
+                window.location.href = "{{route('checkout')}}";
+            } else {
+                // If no data found, still navigate
+                window.location.href = "{{route('checkout')}}";
+            }
+        }).catch(function (error) {
+            console.error('Error fetching address details:', error);
+            // Navigate anyway even if there's an error
+            window.location.href = "{{route('checkout')}}";
+        });
 
     });
 

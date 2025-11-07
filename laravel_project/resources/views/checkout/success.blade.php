@@ -23,7 +23,7 @@
                 <div>
 
 
-                    <div class="siddhi-cart-item mb-3 rounded shadow-sm bg-white overflow-hidden" style="display: none;">
+                    <div class="siddhi-cart-item mb-3 rounded shadow-sm bg-white overflow-hidden">
 
                         <div class="siddhi-cart-item-profile bg-white p-3">
 
@@ -92,13 +92,6 @@
 <div id="data-table_processing_order" class="dataTables_processing panel panel-default"
      style="display: none;">{{trans('lang.Processing')}}</div>
 
-<!-- Payment Processing Overlay -->
-<div id="payment-processing-overlay" style="display: none;">
-    <div class="payment-spinner-container">
-        <div class="payment-spinner"></div>
-        <div class="payment-processing-text">Processing payment...</div>
-    </div>
-</div>
 
 @include('layouts.footer')
 
@@ -110,24 +103,6 @@
 @if($message = Session::get('success'))
 
     <script src="https://unpkg.com/geofirestore/dist/geofirestore.js"></script>
-
-    <script type="text/javascript">
-        // Show payment processing overlay on page load
-        $(document).ready(function() {
-            $('#payment-processing-overlay').fadeIn(300);
-        });
-
-        function showPaymentSuccess() {
-            // Change spinner to success message
-            $('.payment-spinner').hide();
-            $('.payment-processing-text').html('<div class="payment-success-icon">✓</div><div class="payment-success-text">Order Successful!</div>');
-            
-            // Redirect to home after 2 seconds
-            setTimeout(function() {
-                window.location.href = "<?php echo url('/'); ?>";
-            }, 2000);
-        }
-    </script>
 
     <script type="text/javascript">
 
@@ -146,7 +121,7 @@
 
         var userDetailsRef = database.collection('users').where('id', "==", userId);
 
-        var vendorDetailsRef = database.collection('vendors');
+        var vendorDetailsRef = database.collection('vendors').where('reststatus', '==', true);
 
         var uservendorDetailsRef = database.collection('users');
 
@@ -341,9 +316,6 @@
                                 $("#data-table_processing_order").hide();
                                 data = JSON.parse(data);
 
-                                // Show success message and redirect to home
-                                showPaymentSuccess();
-
                             }
 
                         });
@@ -438,8 +410,7 @@
                             database.collection('users').doc(order_json.userid).update({
                                 'wallet_amount': newWalletAmount
                             }).then(function (result) {
-                                // Show success message and redirect to home
-                                showPaymentSuccess();
+                                window.location.href = '{{ route("customize.giftcard")}}';
 
                             })
                         })

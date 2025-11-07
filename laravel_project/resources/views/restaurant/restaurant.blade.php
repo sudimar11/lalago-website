@@ -35,7 +35,7 @@
                         <p class="text-gray mb-1" id="vendor_address"><span class="fa fa-map-marker"></span></p>
                         <div class="rest-time">
                             <span class="text-dark-50 font-weight-bold m-0 pl-3 time"></span><span
-                                    class="text-dark m-0 font-weight-bold" id="vendor_open_time1"></span>
+                                class="text-dark m-0 font-weight-bold" id="vendor_open_time1"></span>
                         </div>
                     </div>
 
@@ -47,15 +47,16 @@
                 <div class="feather_icon ml-auto">
                     <!-- 	<a href="#ratings-and-reviews" class="text-decoration-none text-dark"><i class="p-2 bg-light rounded-circle font-weight-bold  feather-upload"></i></a> -->
                     <div class="row fu-review">
-                        <?php if(Auth::check()): ?>
-                        <a href="javascript:void(0)" class="text-decoration-none mx-1 p-2 rest-right-btn addToFavorite"><i
-                                    class="font-weight-bold feather-heart"></i></a>
+                        <?php if (Auth::check()): ?>
+                        <a href="javascript:void(0)"
+                            class="text-decoration-none mx-1 p-2 rest-right-btn addToFavorite"><i
+                                class="font-weight-bold feather-heart"></i></a>
                         <?php else: ?>
                         <a href="javascript:void(0)" class="text-decoration-none mx-1 p-2 rest-right-btn loginAlert"><i
-                                    class="font-weight-bold feather-heart"></i></a>
+                                class="font-weight-bold feather-heart"></i></a>
                         <?php endif; ?>
-                        <a class="text-decoration-none mx-1 p-2 rest-right-btn restaurant_location_btn" target="_blank"><i
-                                    class="font-weight-bold feather-map-pin"></i></a>
+                        <a class="text-decoration-none mx-1 p-2 rest-right-btn restaurant_location_btn"
+                            target="_blank"><i class="font-weight-bold feather-map-pin"></i></a>
                         <a href="{{route('contact_us')}}" class="btn">{{trans('lang.contact')}}</a>
                     </div>
                     <div class="row fu-time">
@@ -66,14 +67,14 @@
                     </div>
                     <div class="row fu-status">
                         <a class="text-decoration-none mx-1 p-2 rest-right-btn">
-	                        <span class="text-dark m-0 font-weight-bold" style="pointer-events: none"
-                                  id="vendor_shop_status"></span>
+                            <span class="text-dark m-0 font-weight-bold" style="pointer-events: none"
+                                id="vendor_shop_status"></span>
                         </a>
                     </div>
                     <div class="row fu-status">
                         <a class="text-decoration-none mx-1 p-2 rest-right-btn">
-	                        <span class="text-dark m-0 font-weight-bold" style="pointer-events: none"
-                                  id="vendor_shop_status"></span>
+                            <span class="text-dark m-0 font-weight-bold" style="pointer-events: none"
+                                id="vendor_shop_status"></span>
                         </a>
                     </div>
                 </div>
@@ -134,39 +135,81 @@
 
     var currentCurrency = '';
     var currencyAtRight = false;
-
+    var deliveryChargemain = {};
     var decimal_degits = 0;
     var refCurrency = database.collection('currencies').where('isActive', '==', true);
 
     refCurrency.get().then(async function (snapshots) {
-        var currencyData = snapshots.docs[0].data();
-        currentCurrency = currencyData.symbol;
-        currencyAtRight = currencyData.symbolAtRight;
-        if (currencyData.decimal_degits) {
-            decimal_degits = currencyData.decimal_degits;
+        console.log('🔍 [RESTAURANT] Loading currency data...', snapshots);
+        if (snapshots && !snapshots.empty && snapshots.docs[0]) {
+            console.log('✅ [RESTAURANT] Currency snapshot exists, calling .data()');
+            var currencyData = snapshots.docs[0].data();
+            currentCurrency = currencyData.symbol;
+            currencyAtRight = currencyData.symbolAtRight;
+            if (currencyData.decimal_degits) {
+                decimal_degits = currencyData.decimal_degits;
+            }
+            console.log('✅ [RESTAURANT] Currency data loaded:', currentCurrency);
+        } else {
+            console.warn('⚠️ [RESTAURANT] Currency data not found, using defaults');
+            currentCurrency = '$';
+            currencyAtRight = false;
+            decimal_degits = 2;
         }
+    }).catch(function (error) {
+        console.error('❌ [RESTAURANT] Error loading currency:', error);
+        currentCurrency = '$';
+        currencyAtRight = false;
+        decimal_degits = 2;
     });
     var placeholderImageRef = database.collection('settings').doc('placeHolderImage');
     var placeholderImageSrc = '';
     placeholderImageRef.get().then(async function (placeholderImageSnapshots) {
-        var placeHolderImageData = placeholderImageSnapshots.data();
-        placeholderImageSrc = placeHolderImageData.image;
+        console.log('🔍 [RESTAURANT] Loading placeholder image...', placeholderImageSnapshots);
+        if (placeholderImageSnapshots.exists) {
+            console.log('✅ [RESTAURANT] Placeholder snapshot exists, calling .data()');
+            var placeHolderImageData = placeholderImageSnapshots.data();
+            placeholderImageSrc = placeHolderImageData.image;
+            console.log('✅ [RESTAURANT] Placeholder image loaded');
+        } else {
+            console.warn('⚠️ [RESTAURANT] Placeholder image not found');
+        }
+    }).catch(function (error) {
+        console.error('❌ [RESTAURANT] Error loading placeholder image:', error);
     })
     var enableDinein = false;
     var refDineinForRestaurant = database.collection('settings').doc("DineinForRestaurant");
     refDineinForRestaurant.get().then(async function (snapshotsDineinForRestaurant) {
-        var dineinForRestaurantData = snapshotsDineinForRestaurant.data();
-        enableDinein = dineinForRestaurantData.isEnabledForCustomer;
+        console.log('🔍 [RESTAURANT] Loading dinein settings...', snapshotsDineinForRestaurant);
+        if (snapshotsDineinForRestaurant.exists) {
+            console.log('✅ [RESTAURANT] Dinein snapshot exists, calling .data()');
+            var dineinForRestaurantData = snapshotsDineinForRestaurant.data();
+            enableDinein = dineinForRestaurantData.isEnabledForCustomer;
+            console.log('✅ [RESTAURANT] Dinein settings loaded:', enableDinein);
+        } else {
+            console.warn('⚠️ [RESTAURANT] Dinein settings not found');
+        }
+    }).catch(function (error) {
+        console.error('❌ [RESTAURANT] Error loading dinein settings:', error);
     });
     var specialOfferVendor = [];
     let specialOfferForHour = [];
     var enableSpecialOffer = false;
     var specialOfferRef = database.collection('settings').doc('specialDiscountOffer');
     specialOfferRef.get().then(async function (snapShots) {
-        var specialOfferData = snapShots.data();
-        if (specialOfferData.isEnable) {
-            enableSpecialOffer = specialOfferData.isEnable;
+        console.log('🔍 [RESTAURANT] Loading special offer settings...', snapShots);
+        if (snapShots.exists) {
+            console.log('✅ [RESTAURANT] Special offer snapshot exists, calling .data()');
+            var specialOfferData = snapShots.data();
+            if (specialOfferData.isEnable) {
+                enableSpecialOffer = specialOfferData.isEnable;
+            }
+            console.log('✅ [RESTAURANT] Special offer settings loaded:', enableSpecialOffer);
+        } else {
+            console.warn('⚠️ [RESTAURANT] Special offer settings not found');
         }
+    }).catch(function (error) {
+        console.error('❌ [RESTAURANT] Error loading special offer settings:', error);
     });
 
     var catsRef = database.collection('vendor_categories').where("publish", "==", true);
@@ -238,249 +281,250 @@
     });
 
     async function getVendorDetails() {
-
+        console.log('🔍 [RESTAURANT] getVendorDetails() called');
         vendorDetailsRef.get().then(async function (vendorSnapshots) {
-            if(!vendorSnapshots.empty ){
-            var vendorDetails = vendorSnapshots.docs[0].data();
-            
-            $("#vendor_title").append(vendorDetails.title);
-            $("#vendor_address").append(vendorDetails.location);
-            // $("#vendor_open_time").append(vendorDetails.opentime + ' - ' + vendorDetails.closetime);
+            console.log('🔍 [RESTAURANT] Vendor snapshots received:', vendorSnapshots);
+            if (!vendorSnapshots.empty) {
+                console.log('✅ [RESTAURANT] Vendor snapshot not empty, calling .data()');
+                var vendorDetails = vendorSnapshots.docs[0].data();
+                console.log('✅ [RESTAURANT] Vendor details loaded:', vendorDetails);
 
-            $("#vendor_shop_status").html("{{trans('lang.closed')}}");
-            $("#vendor_shop_status").addClass('close');
-            var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                $("#vendor_title").append(vendorDetails.title);
+                $("#vendor_address").append(vendorDetails.location);
+                // $("#vendor_open_time").append(vendorDetails.opentime + ' - ' + vendorDetails.closetime);
 
-
-            var currentdate = new Date();
-
-            var currentDay = days[currentdate.getDay()];
-
-            var hour = currentdate.getHours();
-
-            var minute = currentdate.getMinutes();
-            if (hour < 10) {
-                hour = '0' + hour
-            }
-            if (minute < 10) {
-                minute = '0' + minute
-            }
-            var currentHours = hour + ':' + minute;
-
-            if (vendorDetails.hasOwnProperty('workingHours')) {
-                for (i = 0; i < vendorDetails.workingHours.length; i++) {
-                    var day = vendorDetails.workingHours[i]['day'];
-
-                    if (vendorDetails.workingHours[i]['day'] == currentDay) {
-                        if (vendorDetails.workingHours[i]['timeslot'].length != 0) {
-                            for (j = 0; j < vendorDetails.workingHours[i]['timeslot'].length; j++) {
-                                var timeslot = vendorDetails.workingHours[i]['timeslot'][j];
+                $("#vendor_shop_status").html("{{trans('lang.closed')}}");
+                $("#vendor_shop_status").addClass('close');
+                var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 
-                                var TimeslotHourVar = {
-                                    'from': timeslot[`from`],
-                                    'to': timeslot[`to`],
-                                    'closeingType': timeslot[`closeingType`]
-                                };
-                                var [h, m] = timeslot[`from`].split(":");
-                                var from = ((h % 12 ? h % 12 : 12) + ":" + m, h >= 12 ? 'PM' : 'AM');
-                                var from_time = (h % 12 ? h % 12 : 12) + ":" + m;
+                var currentdate = new Date();
 
-                                var [h2, m2] = timeslot[`to`].split(":");
-                                var to = ((h2 % 12 ? h2 % 12 : 12) + ":" + m2, h2 >= 12 ? 'PM' : 'AM');
+                var currentDay = days[currentdate.getDay()];
 
-                                var time = (h2 % 12 ? h2 % 12 : 12) + ":" + m2;
+                var hour = currentdate.getHours();
 
-                                $('#vendor_open_time').append(from_time + ' ' + from + ' - ' + time + ' ' + to + '<br/><span class="margine" style="margin-right: 65px;"></span>');
-                                if (currentHours >= timeslot[`from`] && currentHours <= timeslot[`to`]) {
-                                    $("#vendor_shop_status").html("{{trans('lang.open')}}");
-                                    $("#vendor_shop_status").removeClass('close');
-                                    $("#vendor_shop_status").addClass('open');
-                                }
-                            }
-
-                        } else {
-                            $('.time').html('');
-                        }
-
-                    }
+                var minute = currentdate.getMinutes();
+                if (hour < 10) {
+                    hour = '0' + hour
                 }
-
-            }
-            if (vendorDetails.hasOwnProperty('reststatus') && vendorDetails.reststatus == true) {
-
-                vendorOpen = vendorDetails.reststatus;
-            } else {
-
-            }
-            var newdeliveryCharge = [];
-            try {
-
-                if (deliveryChargemain.vendor_can_modify) {
-                    if (vendorDetails.deliveryCharge) {
-                        if (vendorDetails.deliveryCharge.delivery_charges_per_km && vendorDetails.deliveryCharge.minimum_delivery_charges && vendorDetails.deliveryCharge.minimum_delivery_charges_within_km) {
-                            deliveryChargemain = vendorDetails.deliveryCharge;
-                        }
-                    }
+                if (minute < 10) {
+                    minute = '0' + minute
                 }
+                var currentHours = hour + ':' + minute;
 
-            } catch (error) {
+                if (vendorDetails.hasOwnProperty('workingHours')) {
+                    for (i = 0; i < vendorDetails.workingHours.length; i++) {
+                        var day = vendorDetails.workingHours[i]['day'];
 
-            }
-            if (vendorDetails.hasOwnProperty('specialDiscount')) {
-
-                specialOfferVendor = vendorDetails.specialDiscount;
-            }
-
-            var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-            var currentdate = new Date();
-            var currentDay = days[currentdate.getDay()];
-            var currentTime = currentdate.getHours() + ":" + currentdate.getMinutes();
+                        if (vendorDetails.workingHours[i]['day'] == currentDay) {
+                            if (vendorDetails.workingHours[i]['timeslot'].length != 0) {
+                                for (j = 0; j < vendorDetails.workingHours[i]['timeslot'].length; j++) {
+                                    var timeslot = vendorDetails.workingHours[i]['timeslot'][j];
 
 
-            if (enableSpecialOffer) {
+                                    var TimeslotHourVar = {
+                                        'from': timeslot[`from`],
+                                        'to': timeslot[`to`],
+                                        'closeingType': timeslot[`closeingType`]
+                                    };
+                                    var [h, m] = timeslot[`from`].split(":");
+                                    var from = ((h % 12 ? h % 12 : 12) + ":" + m, h >= 12 ? 'PM' : 'AM');
+                                    var from_time = (h % 12 ? h % 12 : 12) + ":" + m;
 
-                if (specialOfferVendor.length != 0) {
-                    for (i = 0; i < specialOfferVendor.length; i++) {
+                                    var [h2, m2] = timeslot[`to`].split(":");
+                                    var to = ((h2 % 12 ? h2 % 12 : 12) + ":" + m2, h2 >= 12 ? 'PM' : 'AM');
 
-                        if (specialOfferVendor[i]['day'] == currentDay) {
-                            if (specialOfferVendor[i]['timeslot'].length > 0) {
+                                    var time = (h2 % 12 ? h2 % 12 : 12) + ":" + m2;
 
-                                for (j = 0; j < specialOfferVendor[i]['timeslot'].length; j++) {
-
-
-                                    if (currentTime >= specialOfferVendor[i]['timeslot'][j]['from'] && currentTime <= specialOfferVendor[i]['timeslot'][j]['to']) {
-
-                                        if (specialOfferVendor[i]['timeslot'][j]['discount_type'] == 'delivery') {
-                                            specialOfferForHour = [];
-                                            specialOfferForHour.push(specialOfferVendor[i]['timeslot'][j]);
-
-                                        }
-
+                                    $('#vendor_open_time').append(from_time + ' ' + from + ' - ' + time + ' ' + to + '<br/><span class="margine" style="margin-right: 65px;"></span>');
+                                    if (currentHours >= timeslot[`from`] && currentHours <= timeslot[`to`]) {
+                                        $("#vendor_shop_status").html("{{trans('lang.open')}}");
+                                        $("#vendor_shop_status").removeClass('close');
+                                        $("#vendor_shop_status").addClass('open');
                                     }
                                 }
-                            }
 
+                            } else {
+                                $('.time').html('');
+                            }
 
                         }
                     }
+
                 }
-            }
+                if (vendorDetails.hasOwnProperty('reststatus') && vendorDetails.reststatus == true) {
 
-            setCookie('specialOfferForHourMain', JSON.stringify(specialOfferForHour), 365);
-
-            $(".restaurant_location_btn").attr("href", "http://maps.google.com?q=" + vendorDetails.latitude + "," + vendorDetails.longitude);
-
-
-            if (vendorDetails.hasOwnProperty('photo') && vendorDetails.photo != '') {
-                photo = vendorDetails.photo;
-
-            } else {
-                photo = placeholderImageSrc;
-            }
-            $("#restaurant-pic").html('<img alt="#" class="restaurant-pic" src="' + photo + '">');
-
-            if (vendorDetails.photos.length > 0) {
-
-                var gallery = '<div class="row">';
-                gallery += '<div class="col-md-6">';
-                gallery += '<div class="resturant-banner-right-block">';
-                if (vendorDetails.photos[0]) {
-                    gallery += '<img src="' + vendorDetails.photos[0] + '" class="banner-small-pic">';
+                    vendorOpen = vendorDetails.reststatus;
                 } else {
+
+                }
+                var newdeliveryCharge = [];
+                try {
+                    if (deliveryChargemain && deliveryChargemain.vendor_can_modify) {
+                        if (vendorDetails.deliveryCharge) {
+                            if (vendorDetails.deliveryCharge.delivery_charges_per_km && vendorDetails.deliveryCharge.minimum_delivery_charges && vendorDetails.deliveryCharge.minimum_delivery_charges_within_km) {
+                                deliveryChargemain = vendorDetails.deliveryCharge;
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.warn('Error checking delivery charge:', error);
+                }
+                if (vendorDetails.hasOwnProperty('specialDiscount')) {
+
+                    specialOfferVendor = vendorDetails.specialDiscount;
+                }
+
+                var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                var currentdate = new Date();
+                var currentDay = days[currentdate.getDay()];
+                var currentTime = currentdate.getHours() + ":" + currentdate.getMinutes();
+
+
+                if (enableSpecialOffer) {
+
+                    if (specialOfferVendor.length != 0) {
+                        for (i = 0; i < specialOfferVendor.length; i++) {
+
+                            if (specialOfferVendor[i]['day'] == currentDay) {
+                                if (specialOfferVendor[i]['timeslot'].length > 0) {
+
+                                    for (j = 0; j < specialOfferVendor[i]['timeslot'].length; j++) {
+
+
+                                        if (currentTime >= specialOfferVendor[i]['timeslot'][j]['from'] && currentTime <= specialOfferVendor[i]['timeslot'][j]['to']) {
+
+                                            if (specialOfferVendor[i]['timeslot'][j]['discount_type'] == 'delivery') {
+                                                specialOfferForHour = [];
+                                                specialOfferForHour.push(specialOfferVendor[i]['timeslot'][j]);
+
+                                            }
+
+                                        }
+                                    }
+                                }
+
+
+                            }
+                        }
+                    }
+                }
+
+                setCookie('specialOfferForHourMain', JSON.stringify(specialOfferForHour), 365);
+
+                $(".restaurant_location_btn").attr("href", "http://maps.google.com?q=" + vendorDetails.latitude + "," + vendorDetails.longitude);
+
+
+                if (vendorDetails.hasOwnProperty('photo') && vendorDetails.photo != '') {
+                    photo = vendorDetails.photo;
+
+                } else {
+                    photo = placeholderImageSrc;
+                }
+                $("#restaurant-pic").html('<img alt="#" class="restaurant-pic" src="' + photo + '">');
+
+                if (vendorDetails.photos.length > 0) {
+
+                    var gallery = '<div class="row">';
+                    gallery += '<div class="col-md-6">';
+                    gallery += '<div class="resturant-banner-right-block">';
+                    if (vendorDetails.photos[0]) {
+                        gallery += '<img src="' + vendorDetails.photos[0] + '" class="banner-small-pic">';
+                    } else {
+                        gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
+                    }
+                    gallery += '</div>';
+                    gallery += '<div class="resturant-banner-right-block">';
+                    if (vendorDetails.photos[1]) {
+                        gallery += '<img src="' + vendorDetails.photos[1] + '" class="banner-small-pic">';
+                    } else {
+                        gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
+                    }
+                    gallery += '</div>';
+                    gallery += '</div>';
+                    gallery += '<div class="col-md-6">';
+                    gallery += '<div class="resturant-banner-right-block view-all-blc">';
+                    gallery += '<span class="see-gallary">{{trans("lang.see_gallary")}}</span>';
+                    if (vendorDetails.photos[2]) {
+                        gallery += '<img src="' + vendorDetails.photos[2] + '" class="banner-small-pic">';
+                    } else {
+                        gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
+                    }
+                    gallery += '</div>';
+                    gallery += '</div>';
+                    gallery += '</div>';
+
+                    $("#restaurant-gallery").html(gallery);
+
+                    var popup_gallery = '';
+                    $.each(vendorDetails.photos, function (key, value) {
+                        popup_gallery += '<a href="' + value + '"><img src="' + value + '"></a>';
+                    });
+                    $("#popup-gallary").html(popup_gallery);
+                    $('#popup-gallary').slickLightbox();
+
+                    $('.see-gallary').click(function () {
+                        $('#popup-gallary a:first-child').click();
+                    });
+
+                } else {
+                    var gallery = '<div class="row">';
+                    gallery += '<div class="col-md-6">';
+                    gallery += '<div class="resturant-banner-right-block">';
                     gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
-                }
-                gallery += '</div>';
-                gallery += '<div class="resturant-banner-right-block">';
-                if (vendorDetails.photos[1]) {
-                    gallery += '<img src="' + vendorDetails.photos[1] + '" class="banner-small-pic">';
-                } else {
+                    gallery += '</div>';
+                    gallery += '<div class="resturant-banner-right-block">';
                     gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
-                }
-                gallery += '</div>';
-                gallery += '</div>';
-                gallery += '<div class="col-md-6">';
-                gallery += '<div class="resturant-banner-right-block view-all-blc">';
-                gallery += '<span class="see-gallary">{{trans("lang.see_gallary")}}</span>';
-                if (vendorDetails.photos[2]) {
-                    gallery += '<img src="' + vendorDetails.photos[2] + '" class="banner-small-pic">';
-                } else {
+                    gallery += '</div>';
+                    gallery += '</div>';
+                    gallery += '<div class="col-md-6">';
+                    gallery += '<div class="resturant-banner-right-block view-all-blc">';
                     gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
+                    gallery += '</div>';
+                    gallery += '</div>';
+                    gallery += '</div>';
+                    $("#restaurant-gallery").html(gallery);
                 }
-                gallery += '</div>';
-                gallery += '</div>';
-                gallery += '</div>';
 
-                $("#restaurant-gallery").html(gallery);
-
-                var popup_gallery = '';
-                $.each(vendorDetails.photos, function (key, value) {
-                    popup_gallery += '<a href="' + value + '"><img src="' + value + '"></a>';
-                });
-                $("#popup-gallary").html(popup_gallery);
-                $('#popup-gallary').slickLightbox();
-
-                $('.see-gallary').click(function () {
-                    $('#popup-gallary a:first-child').click();
-                });
-
-            } else {
-                var gallery = '<div class="row">';
-                gallery += '<div class="col-md-6">';
-                gallery += '<div class="resturant-banner-right-block">';
-                gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
-                gallery += '</div>';
-                gallery += '<div class="resturant-banner-right-block">';
-                gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
-                gallery += '</div>';
-                gallery += '</div>';
-                gallery += '<div class="col-md-6">';
-                gallery += '<div class="resturant-banner-right-block view-all-blc">';
-                gallery += '<img src="' + placeholderImageSrc + '" class="banner-small-pic">';
-                gallery += '</div>';
-                gallery += '</div>';
-                gallery += '</div>';
-                $("#restaurant-gallery").html(gallery);
-            }
-
-            if (vendorDetails.hasOwnProperty('reviewsCount') && vendorDetails.reviewsCount != '') {
-                rating = Math.round(parseFloat(vendorDetails.reviewsSum) / parseInt(vendorDetails.reviewsCount));
-                reviewsCount = vendorDetails.reviewsCount;
-            } else {
-                reviewsCount = 0;
-                rating = 0;
-            }
-
-            var html_rating = '<ul class="rating" data-rating="' + rating + '">';
-            html_rating = html_rating + '<li class="rating__item"></li>';
-            html_rating = html_rating + '<li class="rating__item"></li>';
-            html_rating = html_rating + '<li class="rating__item"></li>';
-            html_rating = html_rating + '<li class="rating__item"></li>';
-            html_rating = html_rating + '<li class="rating__item"></li>';
-            html_rating = html_rating + '</ul><p class="label-rating ml-2 small" id="vendor_reviews">(' + reviewsCount + ' {{trans("lang.review")}})</p>';
-
-            $("#restaurant_ratings").html(html_rating);
-
-            if ($("#restaurant_place").length) {
-                $("#vendor_name_place").html(vendorDetails.title);
-                if (vendorDetails.photo) {
-                    $("#restaurant_name_place").attr('src', vendorDetails.photo);
-                    setTimeout(function () {
-                        $("#restaurant_image_place").show()
-                    }, 1000);
+                if (vendorDetails.hasOwnProperty('reviewsCount') && vendorDetails.reviewsCount != '') {
+                    rating = Math.round(parseFloat(vendorDetails.reviewsSum) / parseInt(vendorDetails.reviewsCount));
+                    reviewsCount = vendorDetails.reviewsCount;
                 } else {
-                    $("#restaurant_image_place").remove();
+                    reviewsCount = 0;
+                    rating = 0;
                 }
-                $("#restaurant_location_place").html('<i class="feather-map-pin"></i>' + vendorDetails.location);
-                $("#restaurant_place").show();
 
+                var html_rating = '<ul class="rating" data-rating="' + rating + '">';
+                html_rating = html_rating + '<li class="rating__item"></li>';
+                html_rating = html_rating + '<li class="rating__item"></li>';
+                html_rating = html_rating + '<li class="rating__item"></li>';
+                html_rating = html_rating + '<li class="rating__item"></li>';
+                html_rating = html_rating + '<li class="rating__item"></li>';
+                html_rating = html_rating + '</ul><p class="label-rating ml-2 small" id="vendor_reviews">(' + reviewsCount + ' {{trans("lang.review")}})</p>';
+
+                $("#restaurant_ratings").html(html_rating);
+
+                if ($("#restaurant_place").length) {
+                    $("#vendor_name_place").html(vendorDetails.title);
+                    if (vendorDetails.photo) {
+                        $("#restaurant_name_place").attr('src', vendorDetails.photo);
+                        setTimeout(function () {
+                            $("#restaurant_image_place").show()
+                        }, 1000);
+                    } else {
+                        $("#restaurant_image_place").remove();
+                    }
+                    $("#restaurant_location_place").html('<i class="feather-map-pin"></i>' + vendorDetails.location);
+                    $("#restaurant_place").show();
+
+                }
             }
-        }
         })
     }
 
     async function getCategories() {
-
+        console.log('🔍 [RESTAURANT] getCategories() called, takeaway:', takeaway);
         if (takeaway == 'true' || takeaway == true) {
 
         } else {
@@ -490,8 +534,11 @@
         var vendorCategoryIds = [];
 
         await vendorProductsRef.get().then(async function (snapshots) {
+            console.log('🔍 [RESTAURANT] Vendor products snapshots received:', snapshots);
             snapshots.docs.forEach((listval) => {
+                console.log('🔍 [RESTAURANT] Processing vendor product, calling .data()');
                 var datas = listval.data();
+                console.log('✅ [RESTAURANT] Vendor product data loaded:', datas);
                 datas.id = listval.id;
                 if (jQuery.inArray(datas.categoryID, vendorCategoryIds) == -1) {
 
@@ -501,13 +548,16 @@
         });
 
         await catsRef.get().then(async function (snapshots) {
+            console.log('🔍 [RESTAURANT] Category snapshots received:', snapshots);
             if (snapshots != undefined) {
 
                 var html = '';
 
                 var alldata = [];
                 snapshots.docs.forEach((listval) => {
+                    console.log('🔍 [RESTAURANT] Processing category, calling .data()');
                     var datas = listval.data();
+                    console.log('✅ [RESTAURANT] Category data loaded:', datas);
 
                     for (var i = 0; i < vendorCategoryIds.length; i++) {
 
@@ -592,52 +642,57 @@
                 }
 
                 html = html + '<div class="vandor-sidebar">';
-                html = html + '<h3>{{trans("lang.categories")}}</h3>';
-                if (cats.length > 0) {
-                    html = html + '<ul class="vandorcat-list">';
-                    cats.forEach((listval) => {
-                        var val = listval;
-                        if (val.photo) {
-                            photo = val.photo;
-                        } else {
-                            photo = placeholderImageSrc;
-                        }
-                        html = html + '<li class="category-item" data-category-id="' + val.id + '">';
-                        html = html + '<a href="javascript:void(0)"><span><img src="' + photo + '"></span>' + val.title + '</a>';
-                        html = html + '</li>';
-                    });
-                    html = html + '</ul>';
-                } else {
-                    html = html + '<p>{{trans("lang.no_results")}}</p>';
-                }
-
-                if (html != '') {
-                    var append_list = document.getElementById('category-list');
-                    append_list.innerHTML = html;
-
-                    var category_id = $('#category-list .category-item').first().addClass('active').data('category-id');
-                    if (category_id) {
-                        getProducts(category_id);
-                    }
-                }
+                html = html + '<h3>{{trans("lang.categories")}}</h3 > ';
+    if (cats.length > 0) {
+        html = html + '<ul class="vandorcat-list">';
+        cats.forEach((listval) => {
+            var val = listval;
+            if (val.photo) {
+                photo = val.photo;
+            } else {
+                photo = placeholderImageSrc;
             }
-            jQuery("#data-table_processing").hide();
+            html = html + '<li class="category-item" data-category-id="' + val.id + '">';
+            html = html + '<a href="javascript:void(0)"><span><img src="' + photo + '"></span>' + val.title + '</a>';
+            html = html + '</li>';
+        });
+        html = html + '</ul>';
+    } else {
+        html = html + '<p>{{trans("lang.no_results")}}</p>';
+    }
+
+    if (html != '') {
+        var append_list = document.getElementById('category-list');
+        append_list.innerHTML = html;
+
+        var category_id = $('#category-list .category-item').first().addClass('active').data('category-id');
+        if (category_id) {
+            getProducts(category_id);
+        }
+    }
+            }
+    jQuery("#data-table_processing").hide();
         });
     }*/
 
     async function getCouponDetails() {
+        console.log('🔍 [RESTAURANT] getCouponDetails() called');
         var date = new Date();
-        var couponRef = database.collection('coupons').where('isEnabled', '==', true).where("isPublic",'==',true).where("resturant_id", "==", vendorId).where('expiresAt', '>=', date);
+        var couponRef = database.collection('coupons').where('isEnabled', '==', true).where("isPublic", '==', true).where("resturant_id", "==", vendorId).where('expiresAt', '>=', date);
 
         var couponHtml = '';
 
         let menuHtmlx = couponRef.get().then(async function (couponRefSnapshots) {
+            console.log('🔍 [RESTAURANT] Coupon snapshots received:', couponRefSnapshots);
             if (couponRefSnapshots.docs.length > 0) {
+                console.log('✅ [RESTAURANT] Found', couponRefSnapshots.docs.length, 'coupons');
                 couponHtml += '<div class="coupon-code"><label>{{trans("lang.available_coupon")}}</label><span></span></div>';
                 couponHtml += '<div class="copupon-list">';
                 couponHtml += '<ul>';
                 couponRefSnapshots.docs.forEach((doc) => {
+                    console.log('🔍 [RESTAURANT] Processing coupon doc, calling .data()');
                     coupon = doc.data();
+                    console.log('✅ [RESTAURANT] Coupon data loaded:', coupon);
                     if (coupon.expiresAt) {
                         var date1 = coupon.expiresAt.toDate().toDateString();
                         var date = new Date(date1);
@@ -674,7 +729,7 @@
     }
 
     async function getProducts(category_id) {
-
+        console.log('🔍 [RESTAURANT] getProducts() called for category:', category_id);
         jQuery("#data-table_processing").show();
         var product_list = document.getElementById('product-list');
         product_list.innerHTML = '';
@@ -683,6 +738,7 @@
 
         if (takeaway == 'true' || takeaway == true) {
             vendorProductsRef.where('categoryID', '==', category_id).orderBy('name').get().then(async function (snapshots) {
+                console.log('🔍 [RESTAURANT] Products snapshots received for category:', category_id, snapshots);
                 html = buildProductsHTML(snapshots);
                 if (html != '') {
                     product_list.innerHTML = html;
@@ -704,12 +760,14 @@
     }
 
     function buildProductsHTML(snapshots) {
-
+        console.log('🔍 [RESTAURANT] buildProductsHTML() called with snapshots:', snapshots);
         var html = '';
 
         var alldata = [];
         snapshots.docs.forEach((listval) => {
+            console.log('🔍 [RESTAURANT] Processing product in buildProductsHTML, calling .data()');
             var datas = listval.data();
+            console.log('✅ [RESTAURANT] Product data loaded in buildProductsHTML:', datas);
             datas.id = listval.id;
             alldata.push(datas);
         });
@@ -724,7 +782,7 @@
             var val = listval;
             var vendor_id_single = val.id;
 
-            var view_vendor_details = "{{ route('productDetail',':id')}}";
+            var view_vendor_details = "{{ route('productDetail', ':id')}}";
             view_vendor_details = view_vendor_details.replace(':id', vendor_id_single);
 
             var rating = 0;

@@ -64,7 +64,12 @@
 
 
             <div id="data-table_processing" class="dataTables_processing panel panel-default"
-                 style="display: none;">{{trans('lang.Processing')}}</div>
+                 style="display: block;">{{trans('lang.Processing')}}</div>
+            
+            <div id="no-location-message" class="alert alert-warning text-center mt-4" style="display: none;">
+                <i class="feather-map-pin"></i>
+                <p class="mb-0">Please set your location to see nearby restaurants</p>
+            </div>
 
 
             <div class="tab-content" id="myTabContent">
@@ -157,8 +162,13 @@
     callRestaurant();
 
     async function callRestaurant() {
+        // Check if location is available
         if (address_lat == '' || address_lng == '' || address_lng == NaN || address_lat == NaN || address_lat == null || address_lng == null) {
-            return false;
+            console.warn('Location not set, loading all restaurants without distance filter');
+            // Load all restaurants without location filter
+            jQuery("#data-table_processing").hide();
+            loadAllRestaurants();
+            return;
         }
 
         DriverNearByRef.get().then(async function (DriverNearByRefSnapshots) {
@@ -172,6 +182,37 @@
         })
 
     }
+    
+    // Load all restaurants without location filtering
+    async function loadAllRestaurants() {
+        var restaurantsRef = database.collection('vendors');
+        
+        <?php if(isset($_GET['dinein']) && @$_GET['dinein'] == 1){ ?>
+            restaurantsRef = restaurantsRef.where('enabledDiveInFuture', '==', true);
+        <?php } ?>
+        
+        restaurantsRef.get().then(async function (restaurantsSnapshot) {
+            most_popular = document.getElementById('append_list1');
+            most_popular.innerHTML = '';
+            
+            if (restaurantsSnapshot.docs.length === 0) {
+                most_popular.innerHTML = '<div class="col-12"><div class="alert alert-info text-center">No restaurants found</div></div>';
+                return;
+            }
+            
+            var popularRestauranthtml = buildHTMLNearestRestaurant(restaurantsSnapshot);
+            if (popularRestauranthtml != '') {
+                start = restaurantsSnapshot.docs[restaurantsSnapshot.docs.length - 1];
+                endarray.push(restaurantsSnapshot.docs[0]);
+                most_popular.innerHTML = popularRestauranthtml;
+            }
+            jQuery("#data-table_processing").hide();
+        }).catch(function(error) {
+            console.error('Error loading restaurants:', error);
+            jQuery("#data-table_processing").hide();
+            document.getElementById('append_list1').innerHTML = '<div class="col-12"><div class="alert alert-danger text-center">Error loading restaurants. Please try again.</div></div>';
+        });
+    }
 
 
     async function getNearestRestaurants() {
@@ -179,7 +220,7 @@
 
         if (RestaurantNearBy) {
             nearestRestauantRefnew = geoFirestore.collection('vendors').near({
-                center: new firebase.firestore.GeoPoint(address_lat, address_lng),
+                center: new window.firebase.firestore.GeoPoint(address_lat, address_lng),
                 radius: RestaurantNearBy
             });
         } else {
@@ -194,6 +235,13 @@
         nearestRestauantRefnew.then(async function (nearestRestauantSnapshot) {
             most_popular = document.getElementById('append_list1');
             most_popular.innerHTML = '';
+            
+            if (nearestRestauantSnapshot.docs.length === 0) {
+                most_popular.innerHTML = '<div class="col-12"><div class="alert alert-info text-center">No restaurants found in your area</div></div>';
+                jQuery("#data-table_processing").hide();
+                return;
+            }
+            
             var popularRestauranthtml = buildHTMLNearestRestaurant(nearestRestauantSnapshot);
             if (popularRestauranthtml != '') {
 
@@ -204,6 +252,10 @@
             }
             jQuery("#data-table_processing").hide();
 
+        }).catch(function(error) {
+            console.error('Error loading nearest restaurants:', error);
+            jQuery("#data-table_processing").hide();
+            document.getElementById('append_list1').innerHTML = '<div class="col-12"><div class="alert alert-danger text-center">Error loading restaurants. Please try again.</div></div>';
         })
     }
 
@@ -226,6 +278,7 @@
     };
 
     function buildHTMLNearestRestaurant(nearestRestauantSnapshot) {
+        console.log('Building restaurant HTML, docs count:', nearestRestauantSnapshot.docs.length);
         var html = '';
         var alldata = [];
         nearestRestauantSnapshot.docs.forEach((listval) => {
@@ -247,6 +300,8 @@
                 alldata.push(datas);
             }
         });
+        
+        console.log('Filtered restaurant data count:', alldata.length);
         if ('<?php echo @$_GET['popular'] && @$_GET['popular'] == "yes" ?>') {
             if (alldata.length) {
                 alldata = sortArrayOfObjects(alldata, "rating");
@@ -336,6 +391,13 @@
 
         });
         html = html + '</div>';
+        
+        if (html === '<div class="row"></div>') {
+            console.warn('No restaurant HTML generated');
+            return '';
+        }
+        
+        console.log('Generated HTML length:', html.length);
         return html;
     }
 

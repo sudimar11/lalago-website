@@ -705,7 +705,17 @@
         var giftId = $('#giftId').val();
 
         database.collection('gift_cards').where('id', '==', giftId).get().then(function (giftsnapshots) {
-            var createdDate = firebase.firestore.FieldValue.serverTimestamp();
+            var createdDate;
+            try {
+                if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                    createdDate = firebase.firestore.FieldValue.serverTimestamp();
+                } else {
+                    createdDate = new Date();
+                }
+            } catch (error) {
+                console.error('❌ Error setting createdDate:', error);
+                createdDate = new Date();
+            }
 
             var data = giftsnapshots.docs[0].data();
             var giftAmount = $('#giftAmount').val();

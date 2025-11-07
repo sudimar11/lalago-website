@@ -20,7 +20,7 @@ class LoginController extends Controller
 
     public function login()
     {
-        if (\Auth::check()) {
+        if (session('logged_in')) {
             return redirect(route('profile'));
         } else {
             return view('auth.loginuser');
@@ -29,7 +29,7 @@ class LoginController extends Controller
 
     public function signup()
     {
-        if (\Auth::check()) {
+        if (session('logged_in')) {
             return redirect(route('profile'));
         } else {
             return view('auth.signup');
@@ -38,7 +38,7 @@ class LoginController extends Controller
 
     public function forgotPassword()
     {
-        if (\Auth::check()) {
+        if (session('logged_in')) {
             return redirect(route('profile'));
         } else {
 
