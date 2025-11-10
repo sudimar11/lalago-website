@@ -4,12 +4,17 @@
 @include('layouts.header')
 
 @php
-    $cityToCountry= file_get_contents(asset('tz-cities-to-countries.json'));
-    $cityToCountry=json_decode($cityToCountry,true);
-    $countriesJs=array();
-    foreach($cityToCountry as $key=>$value){
-        $countriesJs[$key]=$value;
-    }
+    $countriesJs = \Illuminate\Support\Facades\Cache::remember('tz_cities_to_countries', now()->addDay(), function () {
+        $path = public_path('tz-cities-to-countries.json');
+
+        if (!\Illuminate\Support\Facades\File::exists($path)) {
+            return [];
+        }
+
+        $decoded = json_decode(\Illuminate\Support\Facades\File::get($path), true);
+
+        return is_array($decoded) ? $decoded : [];
+    });
 @endphp
 <div class="siddhi-checkout">
 

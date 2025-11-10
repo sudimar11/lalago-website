@@ -5,9 +5,59 @@
 
 <div class="vendor-page bg-white ecom-vendor-page category-listing-page">
 
-    <div id="data-table_processing" class="dataTables_processing panel panel-default" style="display: none;">
-        {{trans('lang.processing')}}
+    <div id="data-table_processing" class="dataTables_processing loading-overlay" style="display:none;">
+        <div class="loading-indicator" role="status" aria-live="polite" aria-label="{{ trans('lang.processing') }}"></div>
+        <span class="loading-text">{{ trans('lang.processing') }}</span>
     </div>
+    <style>
+        #data-table_processing.loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.25);
+            z-index: 1050;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        #data-table_processing.loading-overlay .loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 56px;
+            height: 56px;
+            transform: translate(-50%, -50%);
+        }
+
+        #data-table_processing.loading-overlay .loading-indicator::before {
+            content: "";
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ff6b35;
+            animation: data-table-spinner 0.75s linear infinite;
+        }
+
+        #data-table_processing.loading-overlay .loading-text {
+            position: absolute;
+            top: calc(50% + 48px);
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffffff;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        @keyframes data-table-spinner {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
 
     <div class="offer-section py-3 resturant-banner">
         <div class="container position-relative">

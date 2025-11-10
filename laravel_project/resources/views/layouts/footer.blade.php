@@ -346,7 +346,6 @@
 </footer>
 
 <script type="text/javascript" src="{{asset('vendor/jquery/jquery.min.js')}}"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 <script type="text/javascript" src="{{asset('vendor/bootstrap/js/bootstrap.bundle.min.js')}}"></script>
 <script type="text/javascript" src="{{asset('vendor/sidebar/hc-offcanvas-nav.js')}}"></script>
 <script type="text/javascript" src="{{asset('vendor/slick/slick.min.js')}}"></script>
@@ -354,7 +353,6 @@
 <script type="text/javascript" src="{{asset('js/siddhi.js')}}"></script>
 <script src="{{ asset('js/jquery.resizeImg.js') }}"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
 <script src="{{ asset('js/crypto-js.js') }}"></script>
 <script src="{{ asset('js/jquery.cookie.js') }}"></script>
 
@@ -758,7 +756,7 @@ if ($auth_id) {
     async function loadUserDefaultAddress() {
         // Check if user is logged in
         var user_email = "{{ session('email') }}";
-        
+
         if (!user_email) {
             // No user logged in, use cookie address
             console.log('No user logged in, using cookie address');
@@ -767,43 +765,43 @@ if ($auth_id) {
 
         try {
             console.log('🔍 Loading default address for user:', user_email);
-            
+
             // Query Firebase for user data
             var userRef = database.collection('users').where('email', '==', user_email);
             var userSnapshot = await userRef.get();
 
             if (!userSnapshot.empty) {
                 var userData = userSnapshot.docs[0].data();
-                
+
                 // Check if user has shipping addresses
                 if (userData.hasOwnProperty('shippingAddress') && Array.isArray(userData.shippingAddress)) {
                     var shippingAddresses = userData.shippingAddress;
-                    
+
                     // Find the default address
                     var defaultAddress = shippingAddresses.find(addr => addr.isDefault === true);
-                    
+
                     if (defaultAddress) {
                         // Build full address string
                         var fullAddress = '';
                         if (defaultAddress.address) fullAddress += defaultAddress.address;
                         if (defaultAddress.locality) fullAddress += (fullAddress ? ', ' : '') + defaultAddress.locality;
                         if (defaultAddress.landmark) fullAddress += (fullAddress ? ', ' : '') + defaultAddress.landmark;
-                        
+
                         // Update the address field
                         if (fullAddress && document.getElementById('user_locationnew')) {
                             document.getElementById('user_locationnew').value = fullAddress;
-                            
+
                             // Save to cookies for consistency
                             if (defaultAddress.location && defaultAddress.location.latitude && defaultAddress.location.longitude) {
                                 setCookie('address_name', fullAddress, 365);
                                 setCookie('address_lat', defaultAddress.location.latitude, 365);
                                 setCookie('address_lng', defaultAddress.location.longitude, 365);
-                                
+
                                 // Update global variables
                                 address_name = fullAddress;
                                 address_lat = defaultAddress.location.latitude;
                                 address_lng = defaultAddress.location.longitude;
-                                
+
                                 console.log('✅ Default address loaded from user profile:', fullAddress);
                                 return true;
                             }
@@ -820,7 +818,7 @@ if ($auth_id) {
         } catch (error) {
             console.error('❌ Error loading user default address:', error);
         }
-        
+
         return false;
     }
 
@@ -828,7 +826,7 @@ if ($auth_id) {
 
         // First, try to load user's default address (if logged in)
         var addressLoaded = await loadUserDefaultAddress();
-        
+
         // If no default address was loaded, use cookie
         if (!addressLoaded && address_name != '') {
 

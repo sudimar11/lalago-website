@@ -163,9 +163,60 @@
 
     </div>
 
-    <div id="data-table_processing" class="dataTables_processing panel panel-default" style="display: none;">
-        {{trans('lang.processing')}}
+    <div id="data-table_processing" class="dataTables_processing loading-overlay" style="display:none;">
+        <div class="loading-indicator" role="status" aria-live="polite" aria-label="{{ trans('lang.processing') }}">
+        </div>
+        <span class="loading-text">{{ trans('lang.processing') }}</span>
     </div>
+    <style>
+        #data-table_processing.loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.25);
+            z-index: 1050;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        #data-table_processing.loading-overlay .loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 56px;
+            height: 56px;
+            transform: translate(-50%, -50%);
+        }
+
+        #data-table_processing.loading-overlay .loading-indicator::before {
+            content: "";
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ff6b35;
+            animation: data-table-spinner 0.75s linear infinite;
+        }
+
+        #data-table_processing.loading-overlay .loading-text {
+            position: absolute;
+            top: calc(50% + 48px);
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffffff;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        @keyframes data-table-spinner {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
 
 </div>
 
@@ -176,30 +227,13 @@
 <script type="text/javascript" src="{{asset('vendor/slick/slick.min.js')}}"></script>
 
 <script type="text/javascript">
-    // Wait for Firebase to be fully ready before initializing
-    console.log('🏠 Home page script starting...');
-    console.log('🔍 typeof firebase:', typeof firebase);
-    console.log('🔍 typeof window.firebase:', typeof window.firebase);
-    console.log('🔍 firebase === window.firebase:', firebase === window.firebase);
-    console.log('🔍 firebase.firestore:', typeof firebase !== 'undefined' ? typeof firebase.firestore : 'N/A');
-    console.log('🔍 firebase.firestore.GeoPoint:', typeof firebase !== 'undefined' && firebase.firestore ? typeof firebase.firestore.GeoPoint : 'N/A');
-    console.log('🔍 window.firebase.firestore.GeoPoint:', window.firebase && window.firebase.firestore ? typeof window.firebase.firestore.GeoPoint : 'N/A');
-
-    // Debug: Check if GeoPoint exists and where
-    console.log('🔍 Checking GeoPoint availability:');
-    console.log('  - firebase:', firebase);
-    console.log('  - firebase.firestore:', firebase.firestore);
-    console.log('  - typeof firebase.firestore:', typeof firebase.firestore);
-    console.log('  - firebase.firestore.GeoPoint:', firebase.firestore ? firebase.firestore.GeoPoint : 'firestore is null/undefined');
-    console.log('  - window.firebase.firestore.GeoPoint:', window.firebase.firestore ? window.firebase.firestore.GeoPoint : 'firestore is null/undefined');
-
-    // List all properties on firebase.firestore
-    if (firebase.firestore) {
-        console.log('  - Properties on firebase.firestore:', Object.keys(firebase.firestore));
-        console.log('  - Properties on Object.getOwnPropertyNames:', Object.getOwnPropertyNames(firebase.firestore));
+    var DEBUG_LOGS_ENABLED = <?php echo config('app.debug') ? 'true' : 'false'; ?>;
+    function debugWarn() {
+        if (DEBUG_LOGS_ENABLED) {
+            console.warn.apply(console, arguments);
+        }
     }
 
-    // ALWAYS use window.firebase to ensure we're using the globally initialized SDK
     var firestore = window.firebase.firestore();
     var geoFirestore = new GeoFirestore(firestore);
     var vendorId;
@@ -221,22 +255,16 @@
     var end = null;
     var endarray = [];
     var start = null;
-    console.log('Accessing collection: settings, doc: RestaurantNearBy');
     var DriverNearByRef = database.collection('settings').doc('RestaurantNearBy');
-    console.log('Accessing collection: vendor_categories, where publish == true');
     var itemCategoriesref = database.collection('vendor_categories').where('publish', '==', true).limit(7);
-    console.log('Accessing collection: vendors (GeoFirestore)');
     var vendorsref = geoFirestore.collection('vendors');
-    console.log('Accessing collection: vendor_products, where publish == true');
     var productref = database.collection('vendor_products').where('publish', '==', true);
-    console.log('Accessing collection: menu_items, where is_publish == true');
     var bannerref = database.collection('menu_items').where("is_publish", "==", true).orderBy('set_order', 'asc');
-    console.log('Accessing collection: currencies, where isActive == true');
     var refCurrency = database.collection('currencies').where('isActive', '==', true);
     var decimal_degits = 0;
     refCurrency.get().then(async function (snapshots) {
         if (!snapshots || snapshots.empty) {
-            console.warn('⚠️ No currency data found or permission denied. Using defaults.');
+            debugWarn('⚠️ No currency data found or permission denied. Using defaults.');
             currentCurrency = '$';
             currencyAtRight = false;
             decimal_degits = 2;
@@ -250,12 +278,11 @@
         }
     }).catch(function (error) {
         console.error('❌ Error loading currency data:', error);
-        console.warn('⚠️ Using default currency settings');
+        debugWarn('⚠️ Using default currency settings');
         currentCurrency = '$';
         currencyAtRight = false;
         decimal_degits = 2;
     });
-    console.log('Accessing collection: settings, doc: placeHolderImage');
     var placeholderImageRef = database.collection('settings').doc('placeHolderImage');
     var placeholderImageSrc = '';
     placeholderImageRef.get().then(async function (placeholderImageSnapshots) {
@@ -264,7 +291,7 @@
             placeholderImageSrc = placeHolderImageData.image;
         }
     }).catch(function (error) {
-        console.warn('⚠️ Could not load placeholder image:', error);
+        debugWarn('⚠️ Could not load placeholder image:', error);
     })
     const refs = database.collection('vendors').where('title', '!=', '').orderBy('title').limit(pagesize);
     var couponsRef = database.collection('coupons').where('isEnabled', '==', true).orderBy("expiresAt").startAt(new Date()).limit(4);
@@ -332,7 +359,7 @@
                         redirect_id = banner.redirect_id;
                     }
                 }
-                html += '<a href="' + redirect_id + '"><img src="' + banner.photo + '"></a>';
+                html += '<a href="' + redirect_id + '"><img src="' + banner.photo + '" alt="Banner" loading="lazy" class="img-fluid"></a>';
                 html += '</div>';
                 html += '</div>';
             }
@@ -365,7 +392,7 @@
                         redirect_id = banner.redirect_id;
                     }
                 }
-                html += '<a href="' + redirect_id + '"><img src="' + banner.photo + '"></a>';
+                html += '<a href="' + redirect_id + '"><img src="' + banner.photo + '" alt="Banner" loading="lazy" class="img-fluid"></a>';
                 html += '</div>';
                 html += '</div>';
             }
@@ -542,7 +569,7 @@
                     photo = placeholderImageSrc;
                 }
 
-                html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="#" src="' + photo + '" class="img-fluid item-img w-100"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.title + '</a></h6><p class="text-gray mb-1 small address"><span class="fa fa-map-marker"></span>' + val.location + '</p>';
+                html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="' + (val.title || '') + '" src="' + photo + '" class="img-fluid item-img w-100" loading="lazy"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.title + '</a></h6><p class="text-gray mb-1 small address"><span class="fa fa-map-marker"></span>' + val.location + '</p>';
 
                 html = html + '<span class="pro-price vendor_dis_' + val.id + ' " ></span>';
 
@@ -771,7 +798,7 @@
                     photo = placeholderImageSrc;
                 }
 
-                html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="#" src="' + photo + '" class="img-fluid item-img w-100"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.title + '</a></h6><p class="text-gray mb-1 small address"><span class="fa fa-map-marker"></span>' + val.location + '</p>';
+                html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="' + val.title + '" src="' + photo + '" class="img-fluid item-img w-100" loading="lazy"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.title + '</a></h6><p class="text-gray mb-1 small address"><span class="fa fa-map-marker"></span>' + val.location + '</p>';
 
                 html = html + '<span class="pro-price vendor_dis_' + val.id + ' " ></span>';
 
@@ -811,7 +838,7 @@
             } else {
                 photo = placeholderImageSrc;
             }
-            html = html + '<div class="col-md-2 top-cat-list"><a class="d-block text-center cat-link" href="' + trending_route + '"><span class="cat-img"><img alt="#" src="' + photo + '" class="img-fluid mb-2"></span><h4 class="m-0">' + val.title + '</h4></a></div>';
+            html = html + '<div class="col-md-2 top-cat-list"><a class="d-block text-center cat-link" href="' + trending_route + '"><span class="cat-img"><img alt="' + (val.title || '') + '" src="' + photo + '" class="img-fluid mb-2" loading="lazy"></span><h4 class="m-0">' + val.title + '</h4></a></div>';
 
         });
         html += '</div>';
@@ -860,43 +887,9 @@
 
     async function getMostPopularStores() {
 
-        console.log('🎯 getMostPopularStores called');
-        console.log('  - window.firebase:', window.firebase);
-        console.log('  - window.firebase.firestore:', window.firebase.firestore);
-        console.log('  - typeof window.firebase.firestore:', typeof window.firebase.firestore);
-
-        // Check if firestore is a function (it should be in Firebase v8)
-        if (typeof window.firebase.firestore === 'function') {
-            console.log('  ✅ window.firebase.firestore is a function');
-            console.log('  - Checking for GeoPoint on the function:', window.firebase.firestore.GeoPoint);
-            console.log('  - All keys on window.firebase.firestore:', Object.keys(window.firebase.firestore));
-        }
-
-        console.log('  - firebase.firestore.GeoPoint:', firebase.firestore ? firebase.firestore.GeoPoint : 'N/A');
-
         // Try to create GeoPoint - Firebase v8 has it as firebase.firestore.GeoPoint
         // But we need to check if the firestore we're accessing is the constructor or an instance
         let GeoPointConstructor;
-
-        // Check multiple possible locations for GeoPoint
-        console.log('🔍 Searching for GeoPoint in multiple locations:');
-        console.log('  1. window.firebase.firestore.GeoPoint:', window.firebase?.firestore?.GeoPoint);
-        console.log('  2. firebase.firestore.GeoPoint:', firebase?.firestore?.GeoPoint);
-        console.log('  3. firestore.GeoPoint:', typeof firestore !== 'undefined' ? firestore?.GeoPoint : 'firestore not defined');
-        console.log('  4. window.database.GeoPoint:', window.database?.GeoPoint);
-        console.log('  5. Checking window for global GeoPoint:', typeof window.GeoPoint);
-        console.log('  6. Checking if GeoPoint is in firestore instance constructor:', firestore?.constructor?.GeoPoint);
-
-        // Check if there's a global firebase object with different structure
-        console.log('  7. Check window.firebase keys:', Object.keys(window.firebase));
-
-        // Try to find GeoPoint by checking the actual loaded Firebase modules
-        if (window.firebase && window.firebase.firestore) {
-            const db = window.firebase.firestore();
-            console.log('  8. Firestore instance:', db);
-            console.log('  9. Firestore instance constructor:', db.constructor);
-            console.log('  10. GeoPoint on instance constructor:', db.constructor.GeoPoint);
-        }
 
         // In Firebase v8, Firestore types are on the firebase.firestore namespace (the function, not the instance)
         // So we should use the original firebase object, not window.firebase which might be modified
@@ -904,49 +897,17 @@
             // Try the global firebase object first (this should be the original SDK)
             if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.GeoPoint) {
                 GeoPointConstructor = firebase.firestore.GeoPoint;
-                console.log('✅ Using firebase.firestore.GeoPoint from global firebase');
             }
             // Try window.firebase
             else if (window.firebase && window.firebase.firestore && window.firebase.firestore.GeoPoint) {
                 GeoPointConstructor = window.firebase.firestore.GeoPoint;
-                console.log('✅ Using window.firebase.firestore.GeoPoint');
             }
             // Last resort - check if it's accessible via the Firestore constructor
             else if (typeof Firestore !== 'undefined' && Firestore.GeoPoint) {
                 GeoPointConstructor = Firestore.GeoPoint;
-                console.log('✅ Using Firestore.GeoPoint');
             }
             else {
                 console.error('❌ GeoPoint not found anywhere!');
-
-                // Final check - maybe it was set but we're checking too early
-                setTimeout(() => {
-                    console.log('🔄 Re-checking after timeout:');
-                    console.log('  - window.firebase.firestore.GeoPoint:', window.firebase.firestore.GeoPoint);
-                    console.log('  - typeof window.firebase.firestore.GeoPoint:', typeof window.firebase.firestore.GeoPoint);
-                }, 100);
-
-                console.error('Available on firebase.firestore (enumerable):', Object.keys(firebase.firestore || {}));
-                console.error('Available on firebase.firestore (all properties):', Object.getOwnPropertyNames(firebase.firestore || {}));
-                console.error('Available on window.firebase.firestore (enumerable):', Object.keys(window.firebase.firestore || {}));
-                console.error('Available on window.firebase.firestore (all properties):', Object.getOwnPropertyNames(window.firebase.firestore || {}));
-
-                // Check if firebase.firestore is actually the right object
-                console.error('typeof firebase.firestore:', typeof firebase.firestore);
-                console.error('firebase.firestore === window.firebase.firestore:', firebase.firestore === window.firebase.firestore);
-
-                // Try to directly access GeoPoint even if Object.keys doesn't show it
-                console.error('Direct access firebase.firestore.GeoPoint:', firebase.firestore.GeoPoint);
-                console.error('Direct access window.firebase.firestore.GeoPoint:', window.firebase.firestore.GeoPoint);
-
-                // Check the prototype
-                if (firebase.firestore && firebase.firestore.prototype) {
-                    console.error('firebase.firestore.prototype properties:', Object.getOwnPropertyNames(firebase.firestore.prototype));
-                }
-
-                // Emergency fallback - maybe GeoPoint is somewhere else on firebase object
-                console.error('Checking window.firebase object keys:', Object.keys(window.firebase || {}));
-                console.error('All properties on window.firebase:', Object.getOwnPropertyNames(window.firebase || {}));
                 return;
             }
 
@@ -956,7 +917,6 @@
             }).limit(200);
         } catch (error) {
             console.error('❌ Error creating GeoPoint:', error);
-            console.error('  - GeoPointConstructor:', GeoPointConstructor);
             throw error;
         }
 
@@ -1105,7 +1065,7 @@
             } else {
                 photo = placeholderImageSrc;
             }
-            html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="#" src="' + photo + '" class="img-fluid item-img w-100"></a></div>';
+            html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="' + (val.title || '') + '" src="' + photo + '" class="img-fluid item-img w-100" loading="lazy"></a></div>';
             html = html + '</div>';
             html = html + '</div></div></div>';
         });
@@ -1156,7 +1116,7 @@
                 photo = placeholderImageSrc;
             }
 
-            html = html + '<a href="' + view_vendor_details + '"><img alt="#" src="' + photo + '" class="img-fluid item-img w-100"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.name + '</a></h6>';
+            html = html + '<a href="' + view_vendor_details + '"><img alt="' + (val.name || '') + '" src="' + photo + '" class="img-fluid item-img w-100" loading="lazy"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.name + '</a></h6>';
             html = html + '<h6 class="text-gray mb-1 cat-title" id="popular_food_category_' + val.categoryID + '_' + val.id + '"></h6>';
 
             val.price = parseFloat(val.price);
@@ -1303,7 +1263,7 @@
                 photo = placeholderImageSrc;
             }
 
-            html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="#" src="' + photo + '" class="img-fluid item-img w-100"></a></div><div class="py-2 position-relative"><div class="list-card-body position-relative"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.title + '</a></h6><p class="text-gray mb-1 small address"><span class="fa fa-map-marker"></span>' + val.location + '</p>';
+            html = html + '<div class="member-plan position-absolute"><span class="badge badge-dark ' + statusclass + '">' + status + '</span></div><a href="' + view_vendor_details + '"><img alt="' + (val.title || '') + '" src="' + photo + '" class="img-fluid item-img w-100" loading="lazy"></a></div><div class="py-2 position-relative"><div class="list-card-body position-relative"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.title + '</a></h6><p class="text-gray mb-1 small address"><span class="fa fa-map-marker"></span>' + val.location + '</p>';
 
             //html = html + '<div class="text-gray mb-1 small location">' + val.location + '</div>';
             //if (rating > 0) {
@@ -1373,7 +1333,7 @@
                     photo = placeholderImageSrc;
                 }
 
-                html = html + '<a href="' + view_vendor_details + '"><img alt="#" src="' + photo + '" class="img-fluid item-img w-100"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.name + '</a></h6>';
+                html = html + '<a href="' + view_vendor_details + '"><img alt="' + (val.name || '') + '" src="' + photo + '" class="img-fluid item-img w-100" loading="lazy"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black">' + val.name + '</a></h6>';
                 var popularItemCategorytitle = popularItemCategory(val.categoryID, val.id);
                 html = html + '<h6 class="text-gray mb-1 cat-title" id="popular_food_category_' + val.categoryID + '_' + val.id + '"></h6>';
 
@@ -1529,7 +1489,7 @@
 
                 const vendorTitle = getVendorName(vendor_id_single);
 
-                html = html + '<a href="' + view_vendor_details + '"><img alt="#" src="' + photo + '" class="img-fluid item-img w-100"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black vendor_title_' + vendor_id_single + '"></a></h6>';
+                html = html + '<a href="' + view_vendor_details + '"><img alt="' + (val.title || '') + '" src="' + photo + '" class="img-fluid item-img w-100" loading="lazy"></a></div><div class="py-2 position-relative"><div class="list-card-body"><h6 class="mb-1 popul-title"><a href="' + view_vendor_details + '" class="text-black vendor_title_' + vendor_id_single + '"></a></h6>';
 
                 //html = html + '<p class="text-gray mb-1 small location vendor_location_' + vendor_id_single + '"></p>';
                 html = html + '<div class="text-gray mb-1 small offer-code"><a href="javascript:void(0)" onclick="copyToClipboard(`' + val.code + '`)"><i class="fa fa-file-text-o"></i> ' + val.code + '</a></div>';
