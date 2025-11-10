@@ -350,7 +350,7 @@ return [
     'order_tax' => 'Order Tax',
     'order_discount' => 'Order Discount',
     'used_coupon' => 'Used Coupon',
-    'tip_amount' => 'Tip Amount',
+    'tip_amount' => 'Sadaqa Amount',
     'order_total' => 'Order Total',
     'thank_you_for_order' => 'Thank you for order',
     'courier' => 'Courier',
@@ -368,8 +368,8 @@ return [
     'delivery_option' => 'Delivery Option',
     'take_away' => 'Takeaway',
     'free' => 'Free',
-    'tip_your_delivery_partner' => 'Tip Your delivery partner',
-    'tip_go_to_your_delivery_partner' => 'tip go to your delivery partner',
+    'tip_your_delivery_partner' => 'Give Sadaqa to your delivery partner',
+    'tip_go_to_your_delivery_partner' => 'Sadaqa go to your delivery partner',
     'sub_total' => 'Sub Total',
     'pay' => 'Pay',
     'category' => 'Category',
@@ -477,5 +477,6 @@ return [
     'expiry_date' => 'Expiry Date',
     'amount' => 'Amount',
     'your_gift_card_has_been_purchased' => 'Your gift card has been successfully purchased.',
-    'gift_card_expired'=>'Gift card expired'
+    'gift_card_expired' => 'Gift card expired',
+    'back_to_home' => 'Back to Home'
 ];

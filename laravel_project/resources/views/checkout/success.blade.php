@@ -4,11 +4,11 @@
 @include('layouts.header')
 
 @php
-    $cityToCountry= file_get_contents(asset('tz-cities-to-countries.json'));
-    $cityToCountry=json_decode($cityToCountry,true);
-    $countriesJs=array();
-    foreach($cityToCountry as $key=>$value){
-        $countriesJs[$key]=$value;
+    $cityToCountry = file_get_contents(asset('tz-cities-to-countries.json'));
+    $cityToCountry = json_decode($cityToCountry, true);
+    $countriesJs = array();
+    foreach ($cityToCountry as $key => $value) {
+        $countriesJs[$key] = $value;
     }
 @endphp
 <div class="siddhi-checkout">
@@ -23,7 +23,8 @@
                 <div>
 
 
-                    <div class="siddhi-cart-item mb-3 rounded shadow-sm bg-white overflow-hidden">
+                    <div class="siddhi-cart-item mb-3 rounded shadow-sm bg-white overflow-hidden"
+                        style="display: none;">
 
                         <div class="siddhi-cart-item-profile bg-white p-3">
 
@@ -35,39 +36,41 @@
 
                                 @if($message = Session::get('success'))
 
-                                    <div class="py-5 linus-coming-soon d-flex justify-content-center align-items-center">
+                                                                <div class="py-5 linus-coming-soon d-flex justify-content-center align-items-center">
 
-                                        <div class="col-md-6">
+                                                                    <div class="col-md-6">
 
-                                            <div class="text-center pb-3">
+                                                                        <div class="text-center pb-3">
 
-                                                <h1 class="font-weight-bold"><?php if (@$authorName) {
-                                                        echo @$authorName . ",";
-                                                    } ?> {{trans('lang.your_order_has_been_successful')}}</h1>
+                                                                            <h1 class="font-weight-bold"><?php    if (@$authorName) {
+                                        echo @$authorName . ",";
+                                    } ?> {{trans('lang.your_order_has_been_successful')}}</h1>
 
-                                                <p>Check your order status in <a href="{{route('my_order')}}"
-                                                                                 class="font-weight-bold text-decoration-none text-primary">My
-                                                        Orders</a> about next steps information.</p>
+                                                                            <p>Check your order status in <a href="{{route('my_order')}}"
+                                                                                    class="font-weight-bold text-decoration-none text-primary">My
+                                                                                    Orders</a> about next steps information.</p>
 
-                                            </div>
+                                                                        </div>
 
 
-                                            <div class="bg-white rounded text-center p-4 shadow-sm">
+                                                                        <div class="bg-white rounded text-center p-4 shadow-sm">
 
-                                                <h1 class="display-1 mb-4">🎉</h1>
+                                                                            <h1 class="display-1 mb-4">🎉</h1>
 
-                                                <h6 class="font-weight-bold mb-2">{{trans('lang.preparing_your_order')}}</h6>
+                                                                            <h6 class="font-weight-bold mb-2">{{trans('lang.preparing_your_order')}}
+                                                                            </h6>
 
-                                                <p class="small text-muted">{{trans('lang.your_order_will_be_prepared_and_will_come_soon')}}</p>
+                                                                            <p class="small text-muted">
+                                                                                {{trans('lang.your_order_will_be_prepared_and_will_come_soon')}}</p>
 
-                                                <a href="{{route('my_order')}}"
-                                                   class="btn rounded btn-primary btn-lg btn-block">{{trans('lang.view_order')}}</a>
+                                                                            <a href="{{route('my_order')}}"
+                                                                                class="btn rounded btn-primary btn-lg btn-block">{{trans('lang.view_order')}}</a>
 
-                                            </div>
+                                                                        </div>
 
-                                        </div>
+                                                                    </div>
 
-                                    </div>
+                                                                </div>
 
                                 @endif
 
@@ -89,9 +92,16 @@
 
 </div>
 
-<div id="data-table_processing_order" class="dataTables_processing panel panel-default"
-     style="display: none;">{{trans('lang.Processing')}}</div>
+<div id="data-table_processing_order" class="dataTables_processing panel panel-default" style="display: none;">
+    {{trans('lang.Processing')}}</div>
 
+<!-- Payment Processing Overlay -->
+<div id="payment-processing-overlay" style="display: none;">
+    <div class="payment-spinner-container">
+        <div class="payment-spinner"></div>
+        <div class="payment-processing-text">Processing payment...</div>
+    </div>
+</div>
 
 @include('layouts.footer')
 
@@ -105,8 +115,26 @@
     <script src="https://unpkg.com/geofirestore/dist/geofirestore.js"></script>
 
     <script type="text/javascript">
+        // Show payment processing overlay on page load
+        $(document).ready(function () {
+            $('#payment-processing-overlay').fadeIn(300);
+        });
 
-        cityToCountry = '<?php echo json_encode($countriesJs);?>';
+        function showPaymentSuccess() {
+            // Change spinner to success message
+            $('.payment-spinner').hide();
+            $('.payment-processing-text').html('<div class="payment-success-icon">✓</div><div class="payment-success-text">Order Successful!</div>');
+
+            // Redirect to order complete page after 2 seconds
+            setTimeout(function () {
+                window.location.href = "<?php    echo route('order-success'); ?>";
+            }, 2000);
+        }
+    </script>
+
+    <script type="text/javascript">
+
+        cityToCountry = '<?php    echo json_encode($countriesJs);?>';
         cityToCountry = JSON.parse(cityToCountry);
         var userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
         userCity = userTimeZone.split('/')[1];
@@ -115,13 +143,13 @@
 
         var fcmToken = '';
 
-        var id_order = "<?php echo uniqid();?>";
+        var id_order = "<?php    echo uniqid();?>";
 
-        var userId = "<?php echo $id; ?>";
+        var userId = "<?php    echo $id; ?>";
 
         var userDetailsRef = database.collection('users').where('id', "==", userId);
 
-        var vendorDetailsRef = database.collection('vendors').where('reststatus', '==', true);
+        var vendorDetailsRef = database.collection('vendors');
 
         var uservendorDetailsRef = database.collection('users');
 
@@ -155,13 +183,13 @@
         //var geoFirestore = new GeoFirestore(firestore);
 
 
-        <?php if(@$cart['payment_status'] == true && !empty(@$cart['cart_order']['order_json'])){ ?>
+        <?php    if (@$cart['payment_status'] == true && !empty(@$cart['cart_order']['order_json'])) { ?>
 
         // $("#data-table_processing_order").show();
 
-        var order_json = '<?php echo json_encode($cart['cart_order']['order_json']); ?>';
+        var order_json = '<?php        echo json_encode($cart['cart_order']['order_json']); ?>';
 
-        var notes = '<?php echo @$cart['order-note'];?>';
+        var notes = '<?php        echo @$cart['order-note'];?>';
 
         order_json = JSON.parse(order_json);
 
@@ -192,7 +220,7 @@
                 /* var reftaxSettingData = await reftaxSetting.get();
                  var taxSetting = reftaxSettingData.data();*/
 
-                payment_method = '<?php echo $payment_method; ?>';
+                payment_method = '<?php        echo $payment_method; ?>';
 
                 var vendorID = order_json.vendorID;
 
@@ -202,7 +230,17 @@
 
                     var vendorUser = await getVendorUser(vendorDetails.author);
 
-                    var createdAt = firebase.firestore.FieldValue.serverTimestamp();
+                    var createdAt;
+                    try {
+                        if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                            createdAt = firebase.firestore.FieldValue.serverTimestamp();
+                        } else {
+                            createdAt = new Date();
+                        }
+                    } catch (error) {
+                        console.error('❌ Error setting createdAt:', error);
+                        createdAt = new Date();
+                    }
                     if (order_json.take_away == 'true') {
                         order_json.take_away = true;
                     }
@@ -295,10 +333,10 @@
 
                             type: 'POST',
 
-                            url: "<?php echo route('order-complete'); ?>",
+                            url: "<?php        echo route('order-complete'); ?>",
 
                             data: {
-                                _token: '<?php echo csrf_token() ?>',
+                                _token: '<?php        echo csrf_token() ?>',
                                 'fcm': fcmToken,
                                 'authorName': userDetails.firstName,
                                 'subject': order_json.subject,
@@ -315,6 +353,9 @@
 
                                 $("#data-table_processing_order").hide();
                                 data = JSON.parse(data);
+
+                                // Show success message and redirect to home
+                                showPaymentSuccess();
 
                             }
 
@@ -345,12 +386,12 @@
 
         }
 
-        <?php } ?>
-        <?php if(@$cart['payment_status'] == true && !empty(@$cart['gift_cart_order']['order_json'])){ ?>
+        <?php    } ?>
+        <?php    if (@$cart['payment_status'] == true && !empty(@$cart['gift_cart_order']['order_json'])) { ?>
 
         $("#data-table_processing_order").show();
 
-        var order_json = '<?php echo json_encode($cart['gift_cart_order']['order_json']); ?>';
+        var order_json = '<?php        echo json_encode($cart['gift_cart_order']['order_json']); ?>';
 
         order_json = JSON.parse(order_json);
 
@@ -364,8 +405,18 @@
 
                 var userDetails = userSnapshots.docs[0].data();
 
-                payment_method = '<?php echo $payment_method; ?>';
-                var createdDate = firebase.firestore.FieldValue.serverTimestamp();
+                payment_method = '<?php        echo $payment_method; ?>';
+                var createdDate;
+                try {
+                    if (typeof firebase !== 'undefined' && firebase.firestore && firebase.firestore.FieldValue && firebase.firestore.FieldValue.serverTimestamp) {
+                        createdDate = firebase.firestore.FieldValue.serverTimestamp();
+                    } else {
+                        createdDate = new Date();
+                    }
+                } catch (error) {
+                    console.error('❌ Error setting createdDate:', error);
+                    createdDate = new Date();
+                }
                 var expiry = new Date();
 
                 expiry.setDate(expiry.getDate() + parseInt(order_json.expiryDay));
@@ -410,7 +461,8 @@
                             database.collection('users').doc(order_json.userid).update({
                                 'wallet_amount': newWalletAmount
                             }).then(function (result) {
-                                window.location.href = '{{ route("customize.giftcard")}}';
+                                // Show success message and redirect to home
+                                showPaymentSuccess();
 
                             })
                         })
@@ -425,7 +477,7 @@
         }
 
 
-        <?php } ?>
+        <?php    } ?>
 
     </script>
 

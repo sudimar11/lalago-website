@@ -85,6 +85,8 @@ Route::post('apply-coupon', [App\Http\Controllers\ProductController::class, 'app
 
 Route::get('checkout', [App\Http\Controllers\CheckoutController::class, 'checkout'])->name('checkout');
 
+Route::get('order-success', [App\Http\Controllers\CheckoutController::class, 'orderSuccess'])->name('order-success');
+
 Route::post('order-complete', [App\Http\Controllers\ProductController::class, 'orderComplete'])->name('order-complete');
 
 Route::post('order-tip-add', [App\Http\Controllers\ProductController::class, 'orderTipAdd'])->name('order-tip-add');

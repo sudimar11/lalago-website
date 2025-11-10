@@ -17,17 +17,17 @@
                     id="myTab" role="tablist">
                     <li class="nav-item" role="presentation">
                         <a class="nav-link border-0 text-dark py-3 active" href="{{url('my_order')}}"> <i
-                                    class="feather-check mr-2 text-success mb-0"></i>
+                                class="feather-check mr-2 text-success mb-0"></i>
                             {{trans('lang.completed')}}</a>
                     </li>
                     <li class="nav-item border-top" role="presentation">
                         <a class="nav-link border-0 text-dark py-3" href="{{url('my_order')}}"> <i
-                                    class="feather-clock mr-2 text-warning mb-0"></i>
+                                class="feather-clock mr-2 text-warning mb-0"></i>
                             {{trans('lang.on_progress')}}</a>
                     </li>
                     <li class="nav-item border-top" role="presentation">
                         <a class="nav-link border-0 text-dark py-3" href="{{url('my_order')}}"> <i
-                                    class="feather-x-circle mr-2 text-danger mb-0"></i>
+                                class="feather-x-circle mr-2 text-danger mb-0"></i>
                             {{trans('lang.canceled')}}</a>
                     </li>
                 </ul>
@@ -53,11 +53,11 @@
                                                     : </strong><span id="order-status"></span></label>
                                         </div>
                                         <div class="form-group widt-100 gendetail-col">
-                                            <label class="control-label"><strong>{{trans('lang.order_type')}}: </strong><span
-                                                        id="order-type"></span></label>
+                                            <label class="control-label"><strong>{{trans('lang.order_type')}}:
+                                                </strong><span id="order-type"></span></label>
                                         </div>
                                         <div class="form-group widt-100 gendetail-col schedule_date">
-                    					</div>
+                                        </div>
                                     </div>
 
                                 </div>
@@ -67,10 +67,12 @@
                                         <div class="form-group widt-100 gendetail-col">
                                             <!-- </strong><span id="order-addreess"></span></label> -->
                                             <div class="bill-address">
-                                                <p><strong>{{trans('lang.name')}} : </strong><span id="billing_name"></span></p>
-                                                <p><strong>{{trans('lang.address')}} : </strong><span id="billing_line1"></span><br>
-                                                <span id="billing_line2"></span><br>
-                                                <span id="billing_country"></span>
+                                                <p><strong>{{trans('lang.name')}} : </strong><span
+                                                        id="billing_name"></span></p>
+                                                <p><strong>{{trans('lang.address')}} : </strong><span
+                                                        id="billing_line1"></span><br>
+                                                    <span id="billing_line2"></span><br>
+                                                    <span id="billing_country"></span>
                                                 </p>
                                             </div>
                                         </div>
@@ -89,7 +91,7 @@
                         <div class="p-3 border-bottom order-secdetail">
                             <div class="row">
                                 <div class="col-6">
-                                <!-- <div class="restaurant-details-box">
+                                    <!-- <div class="restaurant-details-box">
 																<h6 class="font-weight-bold">{{trans('lang.restaurant')}}</h6>
 															<div id="restaurant-details"></div>
 									</div> -->
@@ -103,7 +105,7 @@
                                                     <a href="#" class="row redirecttopage" id="resturant-view">
                                                         <div class="col-4">
                                                             <img src="" class="resturant-img rounded-circle"
-                                                                 alt="restaurant" width="70px" height="70px">
+                                                                alt="restaurant" width="70px" height="70px">
                                                         </div>
                                                         <div class="col-8">
                                                             <h4 class="restaurant-title"></h4>
@@ -137,7 +139,7 @@
                                                     <a href="#" class="row redirecttopage" id="resturant-view">
                                                         <div class="col-4">
                                                             <img src="" class="driver-img rounded-circle" alt="driver"
-                                                                 width="70px" height="70px">
+                                                                width="70px" height="70px">
                                                         </div>
                                                         <div class="col-8">
                                                             <h4 class="driver-name-title"></h4>
@@ -206,7 +208,8 @@
 
                                         <h6 class="font-weight-bold mb-1">{{trans('lang.order_discount')}}t</h6>
 
-                                        <h6 class="font-weight-bold ml-auto mb-1 text-red" id="order-discount" style="color:red"></h6>
+                                        <h6 class="font-weight-bold ml-auto mb-1 text-red" id="order-discount"
+                                            style="color:red"></h6>
 
                                     </div>
 
@@ -216,9 +219,11 @@
 
                                     <div class="d-flex align-items-center mb-2">
 
-                                        <h6 class="font-weight-bold mb-1">{{trans('lang.special')}} {{trans('lang.offer')}} {{trans('lang.discount')}}</h6>
+                                        <h6 class="font-weight-bold mb-1">{{trans('lang.special')}}
+                                            {{trans('lang.offer')}} {{trans('lang.discount')}}</h6>
 
-                                        <h6 class="font-weight-bold ml-auto mb-1 " id="special_offer_discount" style="color:red"></h6>
+                                        <h6 class="font-weight-bold ml-auto mb-1 " id="special_offer_discount"
+                                            style="color:red"></h6>
 
                                     </div>
 
@@ -283,18 +288,19 @@
                                         {{trans('lang.courier')}}
                                     </p>
                                     <img alt="#" src="img/logo_web.png" class="img-fluid sc-siddhi-logo mr-2"><span
-                                            class="small text-primary font-weight-bold">{{trans('lang.grocery_courier')}} </span>
+                                        class="small text-primary font-weight-bold">{{trans('lang.grocery_courier')}}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="modal fade" id="reviewModel" tabindex="-1" role="dialog"
-                             aria-labelledby="reviewModelLabel" aria-hidden="true">
+                            aria-labelledby="reviewModelLabel" aria-hidden="true">
                             <div class="modal-dialog" role="document">
                                 <div class="modal-content">
                                     <div class="modal-header">
-                                        <h5 class="modal-title"
-                                            id="exampleModalLabel">{{trans('lang.review_order')}}</h5>
+                                        <h5 class="modal-title" id="exampleModalLabel">{{trans('lang.review_order')}}
+                                        </h5>
                                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                             <span aria-hidden="true">&times;</span>
                                         </button>
@@ -307,46 +313,31 @@
 
                                                     <fieldset class="rating rate_this">
                                                         <input type="radio" class="main_rating" name="rating" id="star5"
-                                                               value="5"/><label
-                                                                for="star5"
-                                                                class="full"></label>
+                                                            value="5" /><label for="star5" class="full"></label>
                                                         <input type="radio" class="main_rating" name="rating"
-                                                               id="star4.5"
-                                                               value="4.5"/><label
-                                                                for="star4.5" class="half"></label>
+                                                            id="star4.5" value="4.5" /><label for="star4.5"
+                                                            class="half"></label>
                                                         <input type="radio" class="main_rating" name="rating" id="star4"
-                                                               value="4"/><label
-                                                                for="star4"
-                                                                class="full"></label>
+                                                            value="4" /><label for="star4" class="full"></label>
                                                         <input type="radio" class="main_rating" name="rating"
-                                                               id="star3.5"
-                                                               value="3.5"/><label
-                                                                for="star3.5" class="half"></label>
+                                                            id="star3.5" value="3.5" /><label for="star3.5"
+                                                            class="half"></label>
                                                         <input type="radio" class="main_rating" name="rating" id="star3"
-                                                               value="3"/><label
-                                                                for="star3"
-                                                                class="full"></label>
+                                                            value="3" /><label for="star3" class="full"></label>
                                                         <input type="radio" class="main_rating" name="rating"
-                                                               id="star2.5"
-                                                               value="2.5"/><label
-                                                                for="star2.5" class="half"></label>
+                                                            id="star2.5" value="2.5" /><label for="star2.5"
+                                                            class="half"></label>
                                                         <input type="radio" class="main_rating" name="rating" id="star2"
-                                                               value="2"/><label
-                                                                for="star2"
-                                                                class="full"></label>
+                                                            value="2" /><label for="star2" class="full"></label>
                                                         <input type="radio" class="main_rating" name="rating"
-                                                               id="star1.5"
-                                                               value="1.5"/><label
-                                                                for="star1.5" class="half"></label>
+                                                            id="star1.5" value="1.5" /><label for="star1.5"
+                                                            class="half"></label>
                                                         <input type="radio" class="main_rating" name="rating" id="star1"
-                                                               value="1"/><label
-                                                                for="star1"
-                                                                class="full"></label>
+                                                            value="1" /><label for="star1" class="full"></label>
                                                         <input type="radio" class="main_rating" name="rating"
-                                                               id="star0.5"
-                                                               value="0.5"/><label
-                                                                for="star0.5" class="half"></label>
-                                                        <input type="hidden" value="0" id="rating-value"/>
+                                                            id="star0.5" value="0.5" /><label for="star0.5"
+                                                            class="half"></label>
+                                                        <input type="hidden" value="0" id="rating-value" />
                                                     </fieldset>
                                                 </div>
                                             </div>
@@ -356,8 +347,8 @@
                                             <label class="col-sm-2 col-form-label">{{trans('lang.comment')}}</label>
                                             <div class="col-sm-10">
                                                 <input type="text" class="form-control review_comment"
-                                                       id="review_comment" name="review_comment"
-                                                       placeholder="Review Comment" value="">
+                                                    id="review_comment" name="review_comment"
+                                                    placeholder="Review Comment" value="">
                                             </div>
                                         </div>
                                         <div class="form-group row">
@@ -371,10 +362,10 @@
                                             </div>
                                         </div>
                                     </div>
-                                <!-- <div class="modal-footer">
+                                    <!-- <div class="modal-footer">
 										<button type="button" class="btn btn-secondary" data-dismiss="modal">{{trans('lang.close')}}</button> -->
                                     <button type="button" class="btn btn-primary add_review_btn"
-                                            data-parent="modal-body">{{trans('lang.add_review')}}</button>
+                                        data-parent="modal-body">{{trans('lang.add_review')}}</button>
                                     <!-- </div> -->
                                 </div>
                             </div>
@@ -410,15 +401,15 @@
     $(document).ready(function () {
         getOrderDetails();
         jQuery(document).on("click", ".mdi-delete", function () {
-                 var url = jQuery(this).data('url');
-                 if (url) {
-                     firebase.storage().refFromURL(url).delete();
-                     jQuery(this).parent().remove();
-                     reviewOrderImage = $.grep(reviewOrderImage, function (value) {
-                         return value != url;
-                     });
-                 }
-             });
+            var url = jQuery(this).data('url');
+            if (url) {
+                firebase.storage().refFromURL(url).delete();
+                jQuery(this).parent().remove();
+                reviewOrderImage = $.grep(reviewOrderImage, function (value) {
+                    return value != url;
+                });
+            }
+        });
         $(document).on('shown.bs.modal', '#reviewModel', function () {
             var pid = $(this).attr('data-pid');
             var cid = $(this).attr('data-cid');
@@ -596,8 +587,8 @@
         });
 
         $(document).on('click', '.item_review_btn', function () {
-           jQuery("#reviewModel").attr('data-pid', $(this).data('pid')).attr('data-cid', $(this).data('cid')).modal("show");
-       });
+            jQuery("#reviewModel").attr('data-pid', $(this).data('pid')).attr('data-cid', $(this).data('cid')).modal("show");
+        });
 
         $(document).on('hide.bs.modal', '#reviewModel', function () {
             $(this).removeAttr('data-pid').removeAttr('data-cid');
@@ -728,7 +719,7 @@
         });
         $(".add_review_btn").click(function () {
 
-            $(this).css({'opacity': 0.5, 'cursor': 'default'});
+            $(this).css({ 'opacity': 0.5, 'cursor': 'default' });
             var pclass = $(this).data('parent');
             var default_review = $('.' + pclass).find('#default_review');
             var attribute_review = $('.' + pclass).find('#attribute_review');
@@ -742,7 +733,7 @@
                     var id = $(this).attr('data-id');
                     var value = $(this).attr('data-rating');
                     reviewAttributes[id] = parseFloat(value);
-                    reviewAttributes2[id] = {'reviewsCount': 1, 'reviewsSum': value};
+                    reviewAttributes2[id] = { 'reviewsCount': 1, 'reviewsSum': value };
                 });
             }
 
@@ -1015,14 +1006,14 @@
                 if (orderDetails.address.hasOwnProperty('landmark') && orderDetails.address.landmark != null && orderDetails.address.landmark != '') {
                     billingAddressstring = billingAddressstring + " " + orderDetails.address.landmark;
                 }
-                $("#billing_line2").text(billingAddressstring);  
+                $("#billing_line2").text(billingAddressstring);
 
                 var scheduleTime = '';
                 if (orderDetails.hasOwnProperty('scheduleTime') && orderDetails.scheduleTime != null) {
                     scheduleTime = orderDetails.scheduleTime;
                     var scheduleDate = scheduleTime.toDate().toDateString();
                     var time = orderDetails.scheduleTime.toDate().toLocaleTimeString('en-US');
-					scheduleDateTime=scheduleDate+" "+time;
+                    scheduleDateTime = scheduleDate + " " + time;
                     $('.schedule_date').append('<label class="col-12 control-label pl-0"><strong>{{trans("lang.schedule_date_time")}}:</strong><span id=""> ' + scheduleDateTime + '</span></label>')
 
                 }
@@ -1072,11 +1063,11 @@
                     if (currencyAtRight) {
                         products_price = parseFloat(orderDetails.products[i]['price']).toFixed(decimal_degits) + "" + currentCurrency;
                         productPriceTotal_val = parseFloat(productPriceTotal).toFixed(decimal_degits) + "" + currentCurrency;
-                        productExtras_val = parseFloat(productExtras).toFixed(decimal_degits)+""+currentCurrency;
+                        productExtras_val = parseFloat(productExtras).toFixed(decimal_degits) + "" + currentCurrency;
                     } else {
                         products_price = currentCurrency + "" + parseFloat(orderDetails.products[i]['price']).toFixed(decimal_degits);
                         productPriceTotal_val = currentCurrency + "" + parseFloat(productPriceTotal).toFixed(decimal_degits);
-                        productExtras_val = currentCurrency+""+parseFloat(productExtras).toFixed(decimal_degits);
+                        productExtras_val = currentCurrency + "" + parseFloat(productExtras).toFixed(decimal_degits);
                     }
 
 
@@ -1168,52 +1159,52 @@
                 var order_subtotal_main = order_subtotal;
                 order_subtotal = order_subtotal - parseFloat(order_discount) - parseFloat(special_discount);
 
-            var tax = 0;
-            taxlabel = '';
-            taxlabeltype = '';
-            var total_tax_amount = 0;
+                var tax = 0;
+                taxlabel = '';
+                taxlabeltype = '';
+                var total_tax_amount = 0;
 
-            if (orderDetails.hasOwnProperty('taxSetting')) {
+                if (orderDetails.hasOwnProperty('taxSetting')) {
 
-                for (var i = 0; i < orderDetails.taxSetting.length; i++) {
-                    var data = orderDetails.taxSetting[i];
+                    for (var i = 0; i < orderDetails.taxSetting.length; i++) {
+                        var data = orderDetails.taxSetting[i];
 
-                    if (data.type && data.tax) {
-                        if (data.type == "percentage") {
+                        if (data.type && data.tax) {
+                            if (data.type == "percentage") {
 
-                            tax = (data.tax * order_subtotal) / 100;
-                            taxlabeltype = "%";
-                            var taxvalue=data.tax;
+                                tax = (data.tax * order_subtotal) / 100;
+                                taxlabeltype = "%";
+                                var taxvalue = data.tax;
 
-                        } else {
-                            tax = data.tax;
-                            taxlabeltype = "";
-                            if (currencyAtRight) {
-                                var taxvalue=parseFloat(data.tax).toFixed(decimal_degits)+""+currentCurrency;
-                            }else{
-                                var taxvalue=currentCurrency+""+parseFloat(data.tax).toFixed(decimal_degits);
+                            } else {
+                                tax = data.tax;
+                                taxlabeltype = "";
+                                if (currencyAtRight) {
+                                    var taxvalue = parseFloat(data.tax).toFixed(decimal_degits) + "" + currentCurrency;
+                                } else {
+                                    var taxvalue = currentCurrency + "" + parseFloat(data.tax).toFixed(decimal_degits);
+
+                                }
 
                             }
+                            taxlabel = data.title;
+                        }
+                        total_tax_amount += parseFloat(tax);
+
+                        if (!isNaN(tax) && tax != 0) {
+                            $(".order_tax_div").show();
+
+                            if (currencyAtRight) {
+
+                                $("#order-tax").append("<div class='d-flex align-items-center mb-2'><h6 class='font-weight-bold mb-1'>" + taxlabel + " (" + taxvalue + taxlabeltype + ")</h6><h6 class='font-weight-bold mb-1 ml-auto'>" + parseFloat(tax).toFixed(decimal_degits) + '' + currentCurrency + "</h6></div>");
+                            } else {
+                                $("#order-tax").append('<div class="d-flex align-items-center mb-2"><h6 class="font-weight-bold  mb-1">' + taxlabel + ' (' + taxvalue + taxlabeltype + ')</h6><h6 class="font-weight-bold mb-1 ml-auto">' + currentCurrency + parseFloat(tax).toFixed(decimal_degits) + '</h6></div>');
+                            }
+
 
                         }
-                        taxlabel = data.title;
-                    }
-                    total_tax_amount += parseFloat(tax);
-
-                    if (!isNaN(tax) && tax != 0) {
-                        $(".order_tax_div").show();
-
-                        if (currencyAtRight) {
-
-                            $("#order-tax").append("<div class='d-flex align-items-center mb-2'><h6 class='font-weight-bold mb-1'>"+taxlabel + " (" +taxvalue + taxlabeltype + ")</h6><h6 class='font-weight-bold mb-1 ml-auto'>" + parseFloat(tax).toFixed(decimal_degits) + '' + currentCurrency+"</h6></div>" );
-                        } else {
-                            $("#order-tax").append('<div class="d-flex align-items-center mb-2"><h6 class="font-weight-bold  mb-1">' + taxlabel + ' (' + taxvalue + taxlabeltype + ')</h6><h6 class="font-weight-bold mb-1 ml-auto">' + currentCurrency + parseFloat(tax).toFixed(decimal_degits) + '</h6></div>');
-                        }
-
-
                     }
                 }
-            }
 
 
                 // order_subtotal = parseFloat(order_subtotal)
@@ -1259,9 +1250,9 @@
                     $("#used_coupon_code").html(orderDetails.couponCode);
                 }
 
-                $("#order-discount").html("(-"+order_discount_val+")");
+                $("#order-discount").html("(-" + order_discount_val + ")");
 
-                $('#special_offer_discount').html("(-" + special_dicount_total+")");
+                $('#special_offer_discount').html("(-" + special_dicount_total + ")");
 
                 $("#order-tip-amount").html(order_tip_amount_val);
 
@@ -1275,7 +1266,7 @@
 
                 var order_restaurant = '<tr>';
                 var restaurantImage = orderDetails.vendor.photo;
-                var view_vendor_details = "{{ route('restaurant',':id')}}";
+                var view_vendor_details = "{{ route('restaurant', ':id')}}";
                 view_vendor_details = view_vendor_details.replace(':id', 'id=' + orderDetails.vendorID);
                 orderVendorId = orderDetails.vendorID;
                 reviewUserName = orderDetails.author.firstName + ' ' + orderDetails.author.lastName;
@@ -1357,9 +1348,9 @@
     }
 
     function checkItemReview(orderid, productId) {
-    	database.collection('foods_review').where('orderid', '==', orderid).where('productId', '==', productId).get().then((docSnapshot) => {
+        database.collection('foods_review').where('orderid', '==', orderid).where('productId', '==', productId).get().then((docSnapshot) => {
             if (docSnapshot.size) {
-            	$("#order-items").find('[data-pid="' + productId + '"]').text('Update Review');
+                $("#order-items").find('[data-pid="' + productId + '"]').text('Update Review');
                 $("#reviewModel").find('.add_review_btn').text('Update Review');
             }
         });
@@ -1368,7 +1359,7 @@
     var storageRef = firebase.storage().ref('images');
     $("#review_image").resizeImg({
 
-        callback: function(base64str) {
+        callback: function (base64str) {
 
             var val = $('#review_image').val().toLowerCase();
             var ext = val.split('.')[1];
@@ -1384,7 +1375,7 @@
             var filename = filename.split('.')[0] + "_" + timestamp + '.' + ext;
 
             //upload base64str encoded string as a image to firebase
-            var uploadTask = storageRef.child(filename).putString(base64str.split(',')[1], "base64", {contentType: 'image/'+ext})
+            var uploadTask = storageRef.child(filename).putString(base64str.split(',')[1], "base64", { contentType: 'image/' + ext })
 
             uploadTask.on('state_changed', function (snapshot) {
                 var progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;

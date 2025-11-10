@@ -25,14 +25,17 @@
     }
 
     // Get authenticated user's UUID
-    $user_email = '';
-    $user_uuid = '';
-    $auth_id = Auth::id();
-    if ($auth_id) {
-        $user = User::select('email', 'id')->where('id', $auth_id)->first();
-        if ($user) {
-            $user_email = $user->email;
-            $user_uuid = $user->id;
+    $user_email = session('email', '');
+    $user_uuid = session('user_id', '');
+
+    if (!$user_email || !$user_uuid) {
+        $auth_id = Auth::id();
+        if ($auth_id) {
+            $user = User::select('email', 'id')->where('id', $auth_id)->first();
+            if ($user) {
+                $user_email = $user->email;
+                $user_uuid = $user->id;
+            }
         }
     }
 @endphp
@@ -292,11 +295,7 @@
             var restaurant_name = jQuery(".resttitle_" + order_id).val();
             var restaurant_location = jQuery(".restlocation_" + order_id).val();
             var restaurant_image = jQuery(".restphoto_" + order_id).val();
-            var delivery_option = '<?php if (Session::get('takeawayOption') == "true") {
-    echo $delivery_option = "takeaway";
-} else {
-    echo $delivery_option = "delivery";
-} ?>';
+            var delivery_option = '<?php echo session('takeawayOption') === "true" ? "takeaway" : "delivery"; ?>';
             var deliveryCharge = $("#deliveryChargeMain").val();
             $.ajax({
                 type: 'POST',
@@ -410,21 +409,15 @@
 
                 var order_id = val.id;
 
-                var view_details = "{{ route('completed_order', ':id')}}";
+                var view_details = "{{ route('completed_order')}}?id=" + encodeURIComponent(order_id);
 
-                view_details = view_details.replace(':id', 'id=' + order_id);
-
-                var orderDetails = "{{ route('orderDetails', ':id')}}";
-
-                orderDetails = orderDetails.replace(':id', 'id=' + order_id);
+                var orderDetails = "{{ url('my_order')}}/" + encodeURIComponent(order_id);
 
                 var view_contact = "{{ route('contact_us')}}";
 
                 var view_checkout = "{{ route('checkout')}}";
 
-                var view_restaurant_details = "{{ route('restaurant', ':id')}}";
-
-                view_restaurant_details = view_restaurant_details.replace(':id', 'id=' + val.vendorID);
+                var view_restaurant_details = "{{ route('restaurant')}}?id=" + encodeURIComponent(val.vendorID);
                 var orderRestaurantImage = '';
 
                 if (val.vendor && val.vendor.hasOwnProperty('photo') && val.vendor.photo != '') {
@@ -437,7 +430,7 @@
                 var vendorTitle = (val.vendor && val.vendor.title) ? val.vendor.title : 'Restaurant';
                 var vendorLocation = (val.vendor && val.vendor.location) ? val.vendor.location : '';
 
-                html = html + '<div class="pb-3"><div class="p-3 rounded shadow-sm bg-white"><div class="d-flex border-bottom pb-3 m-d-flex"><div class="text-muted mr-3"><img alt="#" src="' + orderRestaurantImage + '" class="img-fluid order_img rounded"></div><div><p class="mb-0 font-weight-bold"><a href="' + view_restaurant_details + '" class="text-dark">' + vendorTitle + '</a></p><p class="mb-0"><span class="fa fa-map-marker"></span> ' + vendorLocation + '</p><p>ORDER ' + val.id + '</p><p class="mb-0 small view-det"><a href="' + view_details + '">View Details</a></p></div><div class="ml-auto ord-com-btn"><p class="bg-success text-white py-1 px-2 rounded small mb-1">' + val.status + '</p><p class="small font-weight-bold text-center"><i class="feather-clock"></i> ' + val.createdAt.toDate().toDateString() + '</p></div></div><div class="d-flex pt-3 m-d-flex"><div class="small">';
+                html = html + '<div class="pb-3"><div class="p-3 rounded shadow-sm bg-white"><div class="d-flex border-bottom pb-3 m-d-flex"><div class="text-muted mr-3"><img alt="#" src="' + orderRestaurantImage + '" class="img-fluid order_img rounded"></div><div><p class="mb-0 font-weight-bold"><a href="' + view_restaurant_details + '" class="text-dark">' + vendorTitle + '</a></p><p class="mb-0"><span class="fa fa-map-marker"></span> ' + vendorLocation + '</p><p>ORDER ' + val.id + '</p><p class="mb-0 small view-det"><a href="' + orderDetails + '">View Details</a></p></div><div class="ml-auto ord-com-btn"><p class="bg-success text-white py-1 px-2 rounded small mb-1">' + val.status + '</p><p class="small font-weight-bold text-center"><i class="feather-clock"></i> ' + val.createdAt.toDate().toDateString() + '</p></div></div><div class="d-flex pt-3 m-d-flex"><div class="small">';
 
                 var price = 0;
 
@@ -635,18 +628,14 @@
             var val = listval;
 
             var order_id = val.id;
-
-            var view_details = "{{ route('pending_order', ':id')}}";
-
-            view_details = view_details.replace(':id', 'id=' + order_id);
+            var view_details = "{{ route('pending_order')}}?id=" + encodeURIComponent(order_id);
+            var orderDetails = "{{ url('my_order')}}/" + encodeURIComponent(order_id);
 
             var view_checkout = "{{ route('checkout')}}";
 
             var view_contact = "{{ route('contact_us')}}";
 
-            var view_restaurant_details = "{{ route('restaurant', ':id')}}";
-
-            view_restaurant_details = view_restaurant_details.replace(':id', 'id=' + val.vendorID);
+            var view_restaurant_details = "{{ route('restaurant')}}?id=" + encodeURIComponent(val.vendorID);
 
 
             if (val.status == "Order Placed" || val.status == "Order Accepted" || val.status == "Driver Pending" || val.status == "Order Shipped" || val.status == "In Transit") {
@@ -661,7 +650,7 @@
                 var vendorTitle = (val.vendor && val.vendor.title) ? val.vendor.title : 'Restaurant';
                 var vendorLocation = (val.vendor && val.vendor.location) ? val.vendor.location : '';
 
-                html = html + '<div class="pb-3"><div class="p-3 rounded shadow-sm bg-white"><div class="d-flex border-bottom pb-3 m-d-flex"><div class="text-muted mr-3"><img alt="#" src="' + orderRestaurantImage + '" class="img-fluid order_img rounded"></div><div><p class="mb-0 font-weight-bold"><a href="' + view_restaurant_details + '" class="text-dark">' + vendorTitle + '</a></p><p class="mb-0"><span class="fa fa-map-marker"></span> ' + vendorLocation + '</p><p>ORDER ' + val.id + '</p><p class="mb-0 small view-det"><a href="' + view_details + '">View Details</a></p></div><div class="ml-auto ord-com-btn"><p class="bg-pending text-white py-1 px-2 rounded small mb-1">' + val.status + '</p><p class="small font-weight-bold text-center"><i class="feather-clock"></i> ' + val.createdAt.toDate().toDateString() + '</p></div></div><div class="d-flex pt-3 m-d-flex"><div class="small">';
+                html = html + '<div class="pb-3"><div class="p-3 rounded shadow-sm bg-white"><div class="d-flex border-bottom pb-3 m-d-flex"><div class="text-muted mr-3"><img alt="#" src="' + orderRestaurantImage + '" class="img-fluid order_img rounded"></div><div><p class="mb-0 font-weight-bold"><a href="' + view_restaurant_details + '" class="text-dark">' + vendorTitle + '</a></p><p class="mb-0"><span class="fa fa-map-marker"></span> ' + vendorLocation + '</p><p>ORDER ' + val.id + '</p><p class="mb-0 small view-det"><a href="' + orderDetails + '">View Details</a></p></div><div class="ml-auto ord-com-btn"><p class="bg-pending text-white py-1 px-2 rounded small mb-1">' + val.status + '</p><p class="small font-weight-bold text-center"><i class="feather-clock"></i> ' + val.createdAt.toDate().toDateString() + '</p></div></div><div class="d-flex pt-3 m-d-flex"><div class="small">';
 
                 var price = 0;
 
@@ -860,18 +849,14 @@
             var val = listval;
 
             var order_id = val.id;
-
-            var view_details = "{{ route('cancelled_order', ':id')}}";
-
-            view_details = view_details.replace(':id', 'id=' + order_id);
+            var view_details = "{{ route('cancelled_order')}}?id=" + encodeURIComponent(order_id);
+            var orderDetails = "{{ url('my_order')}}/" + encodeURIComponent(order_id);
 
             var view_contact = "{{ route('contact_us')}}";
 
             var view_checkout = "{{ route('checkout')}}";
 
-            var view_restaurant_details = "{{ route('restaurant', ':id')}}";
-
-            view_restaurant_details = view_restaurant_details.replace(':id', 'id=' + val.vendorID);
+            var view_restaurant_details = "{{ route('restaurant')}}?id=" + encodeURIComponent(val.vendorID);
 
             if (val.status == "Driver Rejected" || val.status == "Order Rejected") {
                 var orderRestaurantImage = '';
@@ -884,7 +869,7 @@
                 var vendorTitle = (val.vendor && val.vendor.title) ? val.vendor.title : 'Restaurant';
                 var vendorLocation = (val.vendor && val.vendor.location) ? val.vendor.location : '';
 
-                html = html + '<div class="pb-3"><div class="p-3 rounded shadow-sm bg-white"><div class="d-flex border-bottom pb-3 m-d-flex"><div class="text-muted mr-3"><img alt="#" src="' + orderRestaurantImage + '" class="img-fluid order_img rounded"></div><div><p class="mb-0 font-weight-bold"><a href="' + view_restaurant_details + '" class="text-dark">' + vendorTitle + '</a></p><p class="mb-0"><span class="fa fa-map-marker"></span> ' + vendorLocation + '</p><p>ORDER ' + val.id + '</p><p class="mb-0 small view-det"><a href="' + view_details + '">View Details</a></p></div><div class="ml-auto ord-com-btn"><p class="bg-rejected text-white py-1 px-2 rounded small mb-1">' + val.status + '</p><p class="small font-weight-bold text-center"><i class="feather-clock"></i> ' + val.createdAt.toDate().toDateString() + '</p></div></div><div class="d-flex pt-3 m-d-flex"><div class="small">';
+                html = html + '<div class="pb-3"><div class="p-3 rounded shadow-sm bg-white"><div class="d-flex border-bottom pb-3 m-d-flex"><div class="text-muted mr-3"><img alt="#" src="' + orderRestaurantImage + '" class="img-fluid order_img rounded"></div><div><p class="mb-0 font-weight-bold"><a href="' + view_restaurant_details + '" class="text-dark">' + vendorTitle + '</a></p><p class="mb-0"><span class="fa fa-map-marker"></span> ' + vendorLocation + '</p><p>ORDER ' + val.id + '</p><p class="mb-0 small view-det"><a href="' + orderDetails + '">View Details</a></p></div><div class="ml-auto ord-com-btn"><p class="bg-rejected text-white py-1 px-2 rounded small mb-1">' + val.status + '</p><p class="small font-weight-bold text-center"><i class="feather-clock"></i> ' + val.createdAt.toDate().toDateString() + '</p></div></div><div class="d-flex pt-3 m-d-flex"><div class="small">';
 
                 var price = 0;
 
