@@ -2,7 +2,7 @@
 <?php
 $countries = file_get_contents(asset('countriesdata.json'));
 $countries = json_decode($countries);
-$countries = (array)$countries;
+$countries = (array) $countries;
 $newcountries = array();
 $newcountriesjs = array();
 foreach ($countries as $keycountry => $valuecountry) {
@@ -24,17 +24,17 @@ foreach ($countries as $keycountry => $valuecountry) {
                     <div class="form-group">
                         <label for="email_address" class="text-dark">{{trans('lang.user_email')}}</label>
                         <input type="email" placeholder="{{trans('lang.user_email_help_2')}}" class="form-control"
-                               id="email_address" aria-describedby="emailHelp" name="email">
+                            id="email_address" aria-describedby="emailHelp" name="email">
                         <div class="error" id="email_address_error"></div>
                     </div>
                     <div class="form-group">
                         <button type="button" class="btn btn-primary btn-lg btn-block" id="verify_btn"
-                                onclick="callForgotPassword()">{{trans('lang.send_link')}}</button>
+                            onclick="callForgotPassword()">{{trans('lang.send_link')}}</button>
                     </div>
 
                     <div class="form-group">
                         <a href="{{route('login')}}"
-                           class="btn btn-primary btn-lg btn-block">{{trans('lang.cancel')}}</a>
+                            class="btn btn-primary btn-lg btn-block">{{trans('lang.cancel')}}</a>
 
                     </div>
                     <div class="form-group">
@@ -50,18 +50,18 @@ foreach ($countries as $keycountry => $valuecountry) {
 
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 <script src="{{ asset('vendor/select2/dist/js/select2.min.js') }}"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-firestore.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-storage.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-database.js"></script>
-<script src="{{ asset('js/crypto-js.js') }}"></script>
-<script src="{{ asset('js/jquery.cookie.js') }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-firestore.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-storage.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-auth.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-database.js?v={{ time() }}"></script>
+<script src="{{ asset('js/crypto-js.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/jquery.cookie.js') }}?v={{ time() }}"></script>
 
 
 <script type="text/javascript">
     console.log("🚀 Initializing Firebase for forgot password...");
-    
+
     var firebaseConfig = {
         apiKey: "{{ env('FIREBASE_APIKEY') }}",
         authDomain: "{{ env('FIREBASE_AUTH_DOMAIN') }}",
@@ -73,13 +73,18 @@ foreach ($countries as $keycountry => $valuecountry) {
         measurementId: "{{ env('FIREBASE_MEASUREMENT_ID') }}"
     };
 
-    // Initialize Firebase
-    if (!firebase.apps.length) {
-        firebase.initializeApp(firebaseConfig);
+    const wasFirebaseUninitialized = !firebase.apps.length;
+    const firebaseApp = wasFirebaseUninitialized
+        ? firebase.initializeApp(firebaseConfig)
+        : firebase.app();
+
+    if (wasFirebaseUninitialized) {
         console.log("✅ Firebase initialized successfully for forgot password.");
     } else {
-        firebase.app(); // if already initialized, use that one
+        console.log("ℹ️ Reusing existing Firebase app for forgot password.");
     }
+
+    const firebaseAuth = firebaseApp.auth();
 
     var database = firebase.firestore();
 
@@ -95,7 +100,7 @@ foreach ($countries as $keycountry => $valuecountry) {
 
                 if (snapshots.docs.length > 0) {
 
-                    firebase.auth().sendPasswordResetEmail(email_address).then((result) => {
+                    firebaseAuth.sendPasswordResetEmail(email_address).then((result) => {
 
                         $('#authentication_error').html("{{trans('lang.email_sent')}}");
 

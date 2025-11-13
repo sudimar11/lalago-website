@@ -364,36 +364,39 @@
 </script>
 
 <!-- 2️⃣ Firebase SDKs -->
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-firestore.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-storage.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-database.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app-check.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-firestore.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-storage.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-auth.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-database.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app-check.js?v={{ time() }}"></script>
 
 <!-- 3️⃣ Firebase initialization -->
 <script>
     console.log("🚀 🚀 🚀 FIREBASE INITIALIZATION STARTING 🚀 🚀 🚀");
     console.log("Current timestamp:", new Date().toISOString());
 
-    // Check if Firebase is already initialized
-    if (!firebase.apps.length) {
-        var firebaseConfig = {
-            apiKey: "{{ env('FIREBASE_APIKEY') }}",
-            authDomain: "{{ env('FIREBASE_AUTH_DOMAIN') }}",
-            databaseURL: "{{ env('FIREBASE_DATABASE_URL') }}",
-            projectId: "{{ env('FIREBASE_PROJECT_ID') }}",
-            storageBucket: "{{ env('FIREBASE_STORAGE_BUCKET') }}",
-            messagingSenderId: "{{ env('FIREBASE_MESSAGING_SENDER_ID') }}",
-            appId: "{{ env('FIREBASE_APP_ID') }}",
-            measurementId: "{{ env('FIREBASE_MEASUREMENT_ID') }}"
-        };
+    var firebaseConfig = {
+        apiKey: "{{ env('FIREBASE_APIKEY') }}",
+        authDomain: "{{ env('FIREBASE_AUTH_DOMAIN') }}",
+        databaseURL: "{{ env('FIREBASE_DATABASE_URL') }}",
+        projectId: "{{ env('FIREBASE_PROJECT_ID') }}",
+        storageBucket: "{{ env('FIREBASE_STORAGE_BUCKET') }}",
+        messagingSenderId: "{{ env('FIREBASE_MESSAGING_SENDER_ID') }}",
+        appId: "{{ env('FIREBASE_APP_ID') }}",
+        measurementId: "{{ env('FIREBASE_MEASUREMENT_ID') }}"
+    };
 
-        firebase.initializeApp(firebaseConfig);
+    const wasFirebaseUninitialized = !firebase.apps.length;
+    const firebaseApp = wasFirebaseUninitialized
+        ? firebase.initializeApp(firebaseConfig)
+        : firebase.app();
+
+    if (wasFirebaseUninitialized) {
         console.log("✅ Firebase initialized successfully.");
 
         // Set Firebase Auth persistence to LOCAL (keeps user logged in across browser sessions)
-        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+        firebaseApp.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL)
             .then(() => {
                 console.log("✅ Firebase Auth persistence set to LOCAL");
             })
@@ -491,6 +494,7 @@
         }
 
         console.log("✅ Global firebase and database objects set");
+        window.firebaseApp = firebaseApp;
         console.log("📝 Note: App Check will be initialized by jquery.validate.js");
     } else {
         console.log("🔥 Firebase already initialized, skipping initialization and App Check activation.");
@@ -499,6 +503,7 @@
         if (!window.database) {
             window.database = firebase.firestore();
         }
+        window.firebaseApp = firebaseApp;
     }
 
     // ALWAYS ensure GeoPoint exists - create it if needed
@@ -614,9 +619,9 @@
 </script>
 
 <!-- 4️⃣ Firebase-dependent scripts (loaded AFTER Firebase is initialized) -->
-<script src="{{ asset('js/jquery.validate.js') }}"></script>
-<script src="{{ asset('js/firestore-wrapper.js') }}"></script>
-<script src="{{ asset('js/app-check-test.js') }}"></script>
+<script src="{{ asset('js/jquery.validate.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/firestore-wrapper.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/app-check-test.js') }}?v={{ time() }}"></script>
 
 <script type="text/javascript">
 

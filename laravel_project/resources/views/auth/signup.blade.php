@@ -74,10 +74,12 @@ foreach ($countries as $keycountry => $valuecountry) {
             stroke-dashoffset: 251.2;
             transform: rotate(0deg);
         }
+
         50% {
             stroke-dashoffset: 62.8;
             transform: rotate(45deg);
         }
+
         100% {
             stroke-dashoffset: 251.2;
             transform: rotate(360deg);
@@ -109,7 +111,9 @@ foreach ($countries as $keycountry => $valuecountry) {
     }
 
     @keyframes spin {
-        to { transform: rotate(360deg); }
+        to {
+            transform: rotate(360deg);
+        }
     }
 
     /* Error Dialog Modal */
@@ -145,6 +149,7 @@ foreach ($countries as $keycountry => $valuecountry) {
             transform: translateY(-50px);
             opacity: 0;
         }
+
         to {
             transform: translateY(0);
             opacity: 1;
@@ -303,7 +308,7 @@ foreach ($countries as $keycountry => $valuecountry) {
 
                         </div>
                     </div>
-                    <div id="recaptcha-container" style="display:none;"></div>
+                    <div id="recaptcha-container"></div>
 
 
                     <button type="submit" class="btn btn-primary btn-lg btn-block btn-sign-up" id="btn-sign-up">
@@ -396,17 +401,17 @@ foreach ($countries as $keycountry => $valuecountry) {
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 <script src="{{ asset('vendor/select2/dist/js/select2.min.js') }}"></script>
 
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-firestore.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-storage.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-auth.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-database.js"></script>
-<script src="{{ asset('js/crypto-js.js') }}"></script>
-<script src="{{ asset('js/jquery.cookie.js') }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-app.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-firestore.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-storage.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-auth.js?v={{ time() }}"></script>
+<script src="https://www.gstatic.com/firebasejs/8.9.1/firebase-database.js?v={{ time() }}"></script>
+<script src="{{ asset('js/crypto-js.js') }}?v={{ time() }}"></script>
+<script src="{{ asset('js/jquery.cookie.js') }}?v={{ time() }}"></script>
 
 <script type="text/javascript">
     console.log("🚀 Initializing Firebase for signup...");
-    
+
     var firebaseConfig = {
         apiKey: "{{ env('FIREBASE_APIKEY') }}",
         authDomain: "{{ env('FIREBASE_AUTH_DOMAIN') }}",
@@ -418,14 +423,39 @@ foreach ($countries as $keycountry => $valuecountry) {
         measurementId: "{{ env('FIREBASE_MEASUREMENT_ID') }}"
     };
 
-    // Initialize Firebase
-    if (!firebase.apps.length) {
-        firebase.initializeApp(firebaseConfig);
+    const wasFirebaseUninitialized = !firebase.apps.length;
+    const firebaseApp = wasFirebaseUninitialized
+        ? firebase.initializeApp(firebaseConfig)
+        : firebase.app();
+
+    if (wasFirebaseUninitialized) {
         console.log("✅ Firebase initialized successfully for signup.");
     } else {
-        firebase.app(); // if already initialized, use that one
+        console.log("ℹ️ Reusing existing Firebase app for signup.");
     }
 
+    const firebaseAuth = firebaseApp.auth();
+
+    const appEnv = "{{ config('app.env') }}";
+    const useTestOtpFlag = "{{ env('USE_TEST_OTP', false) ? 'true' : 'false' }}" === "true";
+    const isOtpTestMode = useTestOtpFlag && appEnv !== 'production';
+    const testOtpCode = "{{ env('TEST_OTP_CODE', '123456') }}";
+    window.IS_OTP_TEST_MODE = isOtpTestMode;
+    window.TEST_OTP_CODE = testOtpCode;
+
+    if (isOtpTestMode) {
+        console.warn("⚠️ OTP test mode enabled. Real OTP requests are disabled.");
+        console.warn("ℹ️ Use test OTP code:", testOtpCode);
+        try {
+            firebaseAuth.settings.appVerificationDisabledForTesting = true;
+        } catch (settingsError) {
+            console.warn("Unable to disable app verification for testing:", settingsError);
+        }
+    }
+
+    let recaptchaVerifierInstance = null;
+    let recaptchaWidgetId = null;
+    let recaptchaRenderPromise = null;
     var createdAtman = firebase.firestore.Timestamp.fromDate(new Date());
 
     var database = firebase.firestore();
@@ -475,7 +505,7 @@ foreach ($countries as $keycountry => $valuecountry) {
             'auth/invalid-phone-number': 'Invalid phone number. Please check the format and try again.',
             'auth/missing-phone-number': 'Please provide a phone number.',
         };
-        
+
         return errorMessages[errorCode] || 'An unexpected error occurred. Please try again later.';
     }
 
@@ -487,10 +517,10 @@ foreach ($countries as $keycountry => $valuecountry) {
             alert('Email address already exist');
             return false;
         }
-        
+
         // Show loading overlay
         showLoading('Creating your account...', 'Please wait');
-        
+
         $(".btn-sign-up").text('Please wait...');
         var email = $("#email").val();
         var password = $("#password").val();
@@ -499,7 +529,7 @@ foreach ($countries as $keycountry => $valuecountry) {
         var lastName = $("#lastName").val();
         var referralCode = $("#referral_code").val();
         console.log('Collected values:', { email, password, mobileNumber, firstName, lastName, referralCode });
-        
+
         var referralBy = '';
         if (referralCode) {
             updateLoadingText('Validating referral code...', 'Please wait');
@@ -509,20 +539,20 @@ foreach ($countries as $keycountry => $valuecountry) {
             });
             console.log('Referral by:', referralBy);
         }
-        
+
         var userReferralCode = Math.floor(Math.random() * 899999 + 100000);
         userReferralCode = userReferralCode.toString();
         console.log('User referral code:', userReferralCode);
-        
+
         updateLoadingText('Setting up your account...', 'Creating Firebase account');
-        
-        firebase.auth().createUserWithEmailAndPassword(email, password)
+
+        firebaseAuth.createUserWithEmailAndPassword(email, password)
             .then((userCredential) => {
                 var uuid = userCredential.user.uid;
                 console.log('Firebase user created, uuid:', uuid);
-                
+
                 updateLoadingText('Saving account details...', 'Almost done');
-                
+
                 console.log('Accessing collection: referral, doc:', uuid);
                 database.collection("referral").doc(uuid).set({
                     'id': uuid,
@@ -544,13 +574,13 @@ foreach ($countries as $keycountry => $valuecountry) {
                     .then(() => {
                         console.log('User document written to Firestore');
                         updateLoadingText('Signing you in...', 'Please wait');
-                        
-                        firebase.auth().signInWithEmailAndPassword(email, password).then(function (result) {
+
+                        firebaseAuth.signInWithEmailAndPassword(email, password).then(function (result) {
                             var url = "{{route('newRegister')}}";
                             console.log('Signed in, sending AJAX to:', url);
-                            
+
                             updateLoadingText('Finalizing...', 'Just a moment');
-                            
+
                             $.ajax({
                                 type: 'POST',
                                 url: url,
@@ -568,7 +598,7 @@ foreach ($countries as $keycountry => $valuecountry) {
                                     console.log('AJAX success:', data);
                                     if (data.access) {
                                         updateLoadingText('Success!', 'Redirecting to homepage...');
-                                        setTimeout(function() {
+                                        setTimeout(function () {
                                             window.location = "{{url('/')}}";
                                         }, 500);
                                     } else {
@@ -576,7 +606,7 @@ foreach ($countries as $keycountry => $valuecountry) {
                                         $(".btn-sign-up").text("{{trans('lang.sign_up')}}");
                                     }
                                 },
-                                error: function(xhr, status, error) {
+                                error: function (xhr, status, error) {
                                     console.error('AJAX error:', error);
                                     showErrorDialog('Registration Failed', 'Unable to complete registration. Please try again or contact support if the problem persists.');
                                     $("#field_error").html('Registration failed. Please try again.');
@@ -596,11 +626,11 @@ foreach ($countries as $keycountry => $valuecountry) {
                 var errorCode = error.code;
                 var errorMessage = error.message;
                 console.error('Firebase error:', errorCode, errorMessage);
-                
+
                 // Show user-friendly error dialog
                 var friendlyMessage = getFirebaseErrorMessage(errorCode);
                 showErrorDialog('Registration Failed', friendlyMessage);
-                
+
                 $("#field_error").html(errorMessage);
                 $(".btn-sign-up").text("{{trans('lang.sign_up')}}");
             });
@@ -651,7 +681,7 @@ foreach ($countries as $keycountry => $valuecountry) {
         if (!state.id) {
             return state.text;
         }
-        var baseUrl = "<?php echo URL::to('/'); ?>/flags/120/";
+        var baseUrl = "{{ url('/') }}/flags/120/";
         var $state = $(
             '<span><img src="' + baseUrl + '/' + newcountriesjs[state.element.value].toLowerCase() + '.png" class="img-flag" /> ' + state.text + '</span>'
         );
@@ -663,7 +693,7 @@ foreach ($countries as $keycountry => $valuecountry) {
             return state.text;
         }
 
-        var baseUrl = "<?php echo URL::to('/'); ?>/flags/120/"
+        var baseUrl = "{{ url('/') }}/flags/120/"
         var $state = $(
             '<span><img class="img-flag" /> <span></span></span>'
         );
@@ -684,21 +714,18 @@ foreach ($countries as $keycountry => $valuecountry) {
 
     });
 
+    let isSignupOtpSending = false;
+    let signupNextOtpEpoch = 0;
+    let signupCooldownInterval = null;
+
     function signupWithPhone() {
         $('#email_div').hide();
         $('#pass_div').hide();
         $('#btn-signup-phone').hide();
         $('#btn-sign-up').hide();
-        jQuery("#recaptcha-container").show();
         $('#send-code').show();
         $('#btn-signup-email').show();
         jQuery("#otp-box").hide();
-        window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-            'size': 'invisible',
-            'callback': (response) => {
-                /*jQuery("#password_required_new").html(response);*/
-            }
-        });
     }
     function signupWithEmail() {
         $('#firstName_div').show();
@@ -715,58 +742,245 @@ foreach ($countries as $keycountry => $valuecountry) {
         $('#verificationcode').attr('required', 'false');
         $('#btn-signup-email').hide();
     }
-    function sendOTP() {
-        if (jQuery("#mobileNumber").val() && jQuery("#country_selector").val()) {
-            showLoading('Checking phone number...', 'Please wait');
-            
-            var phoneNumber = '+' + jQuery("#country_selector").val() + jQuery("#mobileNumber").val();
-            var firstName = $('#firstName').val();
-            var lastName = $('#lastName').val();
-            var referral = $('#referral_code').val();
-            database.collection("users").where('phoneNumber', '==', phoneNumber).get().then(async function (snapshots) {
-                if (snapshots.docs.length > 0) {
-                    hideLoading();
-                    alert('You already have account with this phone number')
-                    return false;
-                } else {
-                    updateLoadingText('Sending OTP...', 'Please wait');
-                    
-                    $('#hidden_fName').val(firstName);
-                    $('#hidden_lName').val(lastName);
-                    $('#hidden_referral').val(referral);
-                    firebase.auth().signInWithPhoneNumber(phoneNumber, window.recaptchaVerifier)
-                        .then(function (confirmationResult) {
-                            console.log(confirmationResult);
-                            window.confirmationResult = confirmationResult;
-                            if (confirmationResult.verificationId) {
-                                console.log("confirmationResult.verificationId " + confirmationResult.verificationId);
-                                hideLoading();
-                                $('#firstName_div').hide();
-                                $('#lastName_div').hide();
-                                $('#email_div').hide();
-                                $('#pass_div').hide();
-                                $('#phone-box').hide();
-                                $('#referral_div').hide();
-                                $('#btn-signup-phone').hide();
-                                $('#btn-sign-up').hide();
-                                $('#send-code').show();
-                                $('#btn-signup-email').show();
-                                jQuery("#recaptcha-container").hide();
-                                jQuery("#otp-box").show();
-                                $('#verificationcode').attr('required', 'true');
-                                jQuery("#verify_btn").show();
-                            }
-                        })
-                        .catch(function(error) {
-                            console.error('Error sending OTP:', error);
-                            showErrorDialog('OTP Failed', 'Failed to send verification code. Please check your phone number and try again.');
-                        });
+    function ensureRecaptchaContainerVisible(container) {
+        if (container.hasAttribute('hidden')) {
+            container.removeAttribute('hidden');
+        }
+        const currentDisplay = window.getComputedStyle(container).display;
+        if (currentDisplay === 'none') {
+            container.style.display = 'block';
+        }
+    }
+
+    function createRecaptchaVerifier(containerId) {
+        if (isOtpTestMode) {
+            // In test mode we skip rendering reCAPTCHA entirely.
+            return null;
+        }
+
+        const container = document.getElementById(containerId);
+        if (!container) {
+            throw new Error('reCAPTCHA container element not found.');
+        }
+
+        ensureRecaptchaContainerVisible(container);
+
+        if (recaptchaVerifierInstance) {
+            if (typeof grecaptcha !== 'undefined' && recaptchaWidgetId !== null) {
+                try {
+                    grecaptcha.reset(recaptchaWidgetId);
+                } catch (resetError) {
+                    console.warn('Unable to reset existing reCAPTCHA widget.', resetError);
                 }
+            }
+            return recaptchaVerifierInstance;
+        }
+
+        recaptchaVerifierInstance = new firebase.auth.RecaptchaVerifier(containerId, {
+            'size': 'invisible',
+            'callback': () => { },
+        }, firebaseApp);
+
+        recaptchaRenderPromise = recaptchaVerifierInstance.render()
+            .then((widgetId) => {
+                recaptchaWidgetId = widgetId;
+                ensureRecaptchaContainerVisible(container);
             })
-            .catch(function(error) {
-                console.error('Error checking phone number:', error);
-                showErrorDialog('Verification Error', 'Unable to verify phone number. Please try again.');
+            .catch((renderError) => {
+                console.error('Failed to render reCAPTCHA widget:', renderError);
+                throw renderError;
             });
+
+        return recaptchaVerifierInstance;
+    }
+
+    function simulateTestSignIn(phoneNumber) {
+        console.warn("Simulating phone auth in test mode for number:", phoneNumber);
+        const sanitizedPhone = phoneNumber || '';
+        const mockUserId = sanitizedPhone.replace(/\D/g, '') || 'test-user';
+
+        return Promise.resolve({
+            verificationId: 'test-verification-id',
+            phoneNumber: sanitizedPhone,
+            confirm: async (code) => {
+                if (testOtpCode && code !== testOtpCode) {
+                    throw new Error('Invalid test OTP code provided.');
+                }
+
+                return {
+                    user: {
+                        uid: `test-${mockUserId}`,
+                        phoneNumber: sanitizedPhone,
+                    },
+                };
+            },
+        });
+    }
+
+    // Unified entry point: uses simulated sign-in during test mode, real OTP otherwise.
+    async function adaptiveSignInWithPhoneNumber(phoneNumber) {
+        if (isOtpTestMode) {
+            return simulateTestSignIn(phoneNumber);
+        }
+
+        const recaptchaVerifier = createRecaptchaVerifier('recaptcha-container');
+        if (recaptchaRenderPromise) {
+            await recaptchaRenderPromise;
+        }
+        return firebaseAuth.signInWithPhoneNumber(phoneNumber, recaptchaVerifier);
+    }
+
+    function normalizePhoneNumber(rawValue) {
+        if (typeof rawValue !== 'string') {
+            return '';
+        }
+
+        return rawValue.replace(/\s+/g, '').replace(/[^\d]/g, '');
+    }
+
+    function isValidLocalPhone(localNumber) {
+        if (!localNumber) {
+            return false;
+        }
+
+        return localNumber.length >= 6 && localNumber.length <= 15;
+    }
+
+    function startSignupCooldown(seconds) {
+        clearInterval(signupCooldownInterval);
+
+        const button = jQuery('#send-code');
+        let remaining = seconds;
+
+        button.prop('disabled', true);
+        button.text("{{ trans('lang.otp_send') }} (" + remaining + "s)");
+
+        signupCooldownInterval = setInterval(function () {
+            remaining -= 1;
+
+            if (remaining <= 0) {
+                clearInterval(signupCooldownInterval);
+                button.text("{{ trans('lang.otp_send') }}");
+                return;
+            }
+
+            button.text("{{ trans('lang.otp_send') }} (" + remaining + "s)");
+        }, 1000);
+    }
+
+    function cleanupSignupCooldown() {
+        clearInterval(signupCooldownInterval);
+        const button = jQuery('#send-code');
+        button.text("{{ trans('lang.otp_send') }}");
+        button.prop('disabled', false);
+    }
+
+    async function sendOTP() {
+        const rawLocalNumber = jQuery("#mobileNumber").val();
+        const countryCode = jQuery("#country_selector").val();
+
+        if (!rawLocalNumber || !countryCode) {
+            showErrorDialog('Invalid Phone Number', 'Please choose a country code and provide your phone number.');
+            return;
+        }
+
+        if (isSignupOtpSending) {
+            return;
+        }
+
+        const now = Date.now();
+        if (signupNextOtpEpoch && now < signupNextOtpEpoch) {
+            const waitSeconds = Math.ceil((signupNextOtpEpoch - now) / 1000);
+            showErrorDialog('Please Wait', 'You can request another OTP in ' + waitSeconds + ' seconds.');
+            return;
+        }
+
+        isSignupOtpSending = true;
+        const sendButton = jQuery('#send-code');
+        sendButton.prop('disabled', true);
+
+        try {
+            const localNumber = normalizePhoneNumber(rawLocalNumber);
+
+            if (!isValidLocalPhone(localNumber)) {
+                showErrorDialog('Invalid Phone Number', 'Please enter a valid phone number before requesting an OTP.');
+                return;
+            }
+
+            showLoading('Checking phone number...', 'Please wait');
+
+            const phoneNumber = '+' + countryCode + localNumber;
+            const firstName = jQuery('#firstName').val();
+            const lastName = jQuery('#lastName').val();
+            const referral = jQuery('#referral_code').val();
+
+            const snapshots = await database.collection("users").where('phoneNumber', '==', phoneNumber).get();
+
+            if (snapshots.docs.length > 0) {
+                hideLoading();
+                showErrorDialog('Account Exists', 'It looks like you already have an account with this phone number. Please sign in instead.');
+                return;
+            }
+
+            updateLoadingText('Sending OTP...', 'Please wait');
+
+            jQuery('#hidden_fName').val(firstName);
+            jQuery('#hidden_lName').val(lastName);
+            jQuery('#hidden_referral').val(referral);
+
+            let confirmationResult;
+            try {
+                if (isOtpTestMode) {
+                    console.log("🧪 Simulating OTP send in test mode for signup.");
+                    updateLoadingText('Simulating OTP...', 'Using test credentials.');
+                }
+                confirmationResult = await adaptiveSignInWithPhoneNumber(phoneNumber);
+            } catch (signInError) {
+                hideLoading();
+                console.error('Error initiating OTP:', signInError);
+                const errorMessage = isOtpTestMode
+                    ? (signInError.message || 'Unable to simulate verification. Check USE_TEST_OTP settings.')
+                    : 'Unable to send verification code. Please refresh and try again.';
+                showErrorDialog('OTP Failed', errorMessage);
+                return;
+            }
+
+            console.log(confirmationResult);
+            window.confirmationResult = confirmationResult;
+
+            signupNextOtpEpoch = Date.now() + 60000;
+            startSignupCooldown(60);
+
+            if (confirmationResult.verificationId) {
+                console.log("confirmationResult.verificationId " + confirmationResult.verificationId);
+                hideLoading();
+                jQuery('#firstName_div').hide();
+                jQuery('#lastName_div').hide();
+                jQuery('#email_div').hide();
+                jQuery('#pass_div').hide();
+                jQuery('#phone-box').hide();
+                jQuery('#referral_div').hide();
+                jQuery('#btn-signup-phone').hide();
+                jQuery('#btn-sign-up').hide();
+                jQuery('#send-code').show();
+                jQuery('#btn-signup-email').show();
+                jQuery("#otp-box").show();
+                jQuery('#verificationcode').attr('required', 'true');
+                jQuery("#verify_btn").show();
+            }
+        } catch (error) {
+            console.error('Error sending OTP:', error);
+            if (error && error.code === 'auth/too-many-requests') {
+                showErrorDialog('OTP Limit Reached', 'Too many attempts were made from this device. Please wait a few minutes or try again later from a different browser or device.');
+            } else {
+                showErrorDialog('OTP Failed', 'Failed to send verification code. Please check your phone number and try again.');
+            }
+        } finally {
+            hideLoading();
+            isSignupOtpSending = false;
+            if (!signupNextOtpEpoch || Date.now() >= signupNextOtpEpoch) {
+                cleanupSignupCooldown();
+            }
         }
     }
 
@@ -777,8 +991,11 @@ foreach ($countries as $keycountry => $valuecountry) {
             $('.otp_error').html('Please Enter OTP')
         } else {
             showLoading('Verifying OTP...', 'Please wait');
-            
-            window.confirmationResult.confirm(document.getElementById("verificationcode").value)
+
+            const verificationCode = document.getElementById("verificationcode").value;
+            const confirmPromise = window.confirmationResult.confirm(verificationCode);
+
+            confirmPromise
                 .then(async function (result) {
                     console.log(result.user);
                     var mobileNumber = result.user.phoneNumber;
@@ -790,10 +1007,16 @@ foreach ($countries as $keycountry => $valuecountry) {
                     var referralBy = '';
                     if (referralCode) {
                         updateLoadingText('Validating referral code...', 'Please wait');
-                        var referralByRes = getReferralUserId(referralCode);
-                        var referralBy = await referralByRes.then(function (refUserId) {
-                            return refUserId;
-                        });
+                        try {
+                            var referralByRes = getReferralUserId(referralCode);
+                            referralBy = await referralByRes.then(function (refUserId) {
+                                return refUserId;
+                            });
+                        } catch (referralError) {
+                            console.error('Error validating referral code:', referralError);
+                            showErrorDialog('Referral Code Error', 'We could not validate the referral code. You can continue without it or try again later.');
+                            referralBy = '';
+                        }
                     }
 
                     updateLoadingText('Creating your account...', 'Setting up profile');
@@ -837,15 +1060,24 @@ foreach ($countries as $keycountry => $valuecountry) {
 
                             success: function (data) {
                                 if (data.access) {
-                                    updateLoadingText('Success!', 'Redirecting to homepage...');
-                                    setTimeout(function() {
-                                        window.location = "{{url('/')}}";
-                                    }, 500);
+                                    const redirectToHome = function () {
+                                        updateLoadingText('Success!', 'Redirecting to homepage...');
+                                        setTimeout(function () {
+                                            window.location = "{{url('/')}}";
+                                        }, 500);
+                                    };
+
+                                    firebaseAuth.signOut()
+                                        .then(redirectToHome)
+                                        .catch(function (signOutError) {
+                                            console.error('Error signing out after verification:', signOutError);
+                                            redirectToHome();
+                                        });
                                 } else {
                                     hideLoading();
                                 }
                             },
-                            error: function(xhr, status, error) {
+                            error: function (xhr, status, error) {
                                 console.error('AJAX error:', error);
                                 showErrorDialog('Registration Failed', 'Unable to complete registration. Please try again or contact support if the problem persists.');
                                 $("#field_error").html('Registration failed. Please try again.');
